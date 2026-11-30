@@ -12,12 +12,16 @@ try {
   process.exit(1);
 }
 
+const week = process.argv.includes('--week');
 const dir = path.join(__dirname, '..');
-const out = path.join(dir, 'out');
+const out = week ? path.join(dir, 'out', 'tydzien-009') : path.join(dir, 'out');
 const shots = path.join(out, 'shots.json');
+const pngDir = week ? 'out/tydzien-009/png/' : 'out/png/';
 
 if (!fs.existsSync(shots)) {
-  console.error('Brak out/shots.json — najpierw uruchom: python scripts/build_rooms.py');
+  console.error(week
+    ? 'Brak out/tydzien-009/shots.json — najpierw uruchom: python scripts/build_week_rooms.py'
+    : 'Brak out/shots.json — najpierw uruchom: python scripts/build_rooms.py');
   process.exit(1);
 }
 
@@ -41,6 +45,6 @@ if (!fs.existsSync(shots)) {
     console.log(png, 'zoom', zoom.toFixed(2));
   }
   await browser.close();
-  console.log(`gotowe: ${Object.keys(names).length} PNG w out/png/` +
+  console.log(`gotowe: ${Object.keys(names).length} PNG w ${pngDir}` +
               (low ? ` (${low} z niskim zoomem)` : ''));
 })();

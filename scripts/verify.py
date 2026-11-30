@@ -14,6 +14,7 @@ import config  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'out')
 A4 = os.path.join(OUT, 'a4')
+WEEK = os.path.join(OUT, 'tydzien-009')
 errors, warns = [], []
 
 
@@ -70,6 +71,31 @@ def main():
                     warns.append(f'{p}: szerokość {w} px — render poniżej 3x?')
     else:
         errors.append('brak out/shots.json — uruchom build_rooms.py')
+
+    # --- 2b. plany sal z bieżącego tygodnia -------------------------------
+    weekly_path = os.path.join(WEEK, 'shots.json')
+    if os.path.exists(weekly_path):
+        weekly = load(weekly_path)
+        missing = [p for p in weekly.values()
+                   if not os.path.exists(os.path.join(WEEK, 'png', p))]
+        print(f'PNG tygodniowe: {len(weekly)}, brakuje {len(missing)}')
+        if not weekly:
+            warns.append('brak wpisów w out/tydzien-009/shots.json — uruchom build_week_rooms.py')
+        if missing:
+            errors.append(f'brakuje PNG tygodniowych: {", ".join(missing[:5])}')
+        for key, p in weekly.items():
+            match = re.search(r'sala-(\d+)', key)
+            room = match.group(1) if match else ''
+            if room not in config.BUILDING_ROOMS:
+                errors.append(f'{key}: sala {room or "?"} poza BUILDING_ROOMS')
+                continue
+            path = os.path.join(WEEK, 'png', p)
+            if os.path.exists(path):
+                w, _ = png_size(path) or (0, 0)
+                if w < 3000:
+                    errors.append(f'{p}: szerokość {w} px — render poniżej 3x?')
+    else:
+        warns.append('brak out/tydzien-009/shots.json — uruchom build_week_rooms.py')
 
     # --- 3. kartki A4 -------------------------------------------------------
     sheets_path = os.path.join(A4, 'shots.json')
