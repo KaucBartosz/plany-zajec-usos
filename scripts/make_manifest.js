@@ -28,6 +28,7 @@ const MANAGED = [
   'plans/001-aktualizacja-kodu-z-github.md',
   'scripts/build_rooms.py',
   'scripts/build_sheets.py',
+  'scripts/build_week_rooms.py',
   'scripts/check_conflicts.py',
   'scripts/config_default.py',
   'scripts/css.py',

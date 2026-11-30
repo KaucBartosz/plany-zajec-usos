@@ -18,9 +18,21 @@ test('przebieg ma dwie fazy: dane i wydruki', () => {
 
 test('faza danych pobiera i parsuje, faza wydruków buduje PDF', () => {
   assert.equal(pipeline.phases[0].steps.length, 3);
-  assert.equal(pipeline.phases[1].steps.length, 7);
+  assert.equal(pipeline.phases[1].steps.length, 9);
   const weekend = pipeline.phases[1].steps.find((step) => step.script === 'print-additional.js');
   assert.deepEqual(weekend.args, ['groups']);
+});
+
+test('faza wydruków buduje plansze i PNG dla bieżącego tygodnia 009', () => {
+  const build = pipeline.phases[1].steps.find((step) => step.script === 'build_week_rooms.py');
+  const shot = pipeline.phases[1].steps.find((step) => step.script === 'shot_rooms.js'
+    && (step.args || []).includes('--week'));
+  assert.ok(build, 'brak kroku build_week_rooms.py');
+  assert.deepEqual(build.args, []);
+  assert.ok(shot, 'brak kroku shot_rooms.js --week');
+  assert.deepEqual(shot.args, ['--week']);
+  assert.ok(MANAGED.includes('scripts/build_week_rooms.py'),
+    'brak w MANAGED: scripts/build_week_rooms.py');
 });
 
 test('każdy skrypt z przebiegu jest w manifeście aktualizacji', () => {

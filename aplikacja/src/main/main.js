@@ -5,7 +5,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
 const { loadAll } = require('../shared/data');
-const { phaseStatusPatch } = require('../shared/status');
+const { changedKeys, phaseStatusPatch } = require('../shared/status');
 const { exportPlan } = require('./export');
 
 // aplikacja/src/main -> trzy poziomy w górę = folder główny projektu (plan.json)
@@ -30,6 +30,7 @@ function childEnv() {
 const PIPELINE = JSON.parse(fs.readFileSync(
   path.join(DATA_ROOT, 'scripts', 'pipeline.json'), 'utf8'));
 const CHANGES_FILE = path.join(DATA_ROOT, 'html', 'week', 'changes.json');
+const PON_PT_CHANGES_FILE = path.join(DATA_ROOT, 'html', 'week', 'pon-pt', 'changes.json');
 const STATUS_FILE = path.join(DATA_ROOT, 'out', 'stan.json');
 
 // Wydruki dodatkowe: ten sam skrypt co faza „Wydruki”, ale plik trafia tam,
@@ -62,16 +63,16 @@ function sendLine(sender, text, label) {
   });
 }
 
-function fetchChanges() {
+function readReport(file) {
   try {
-    const report = JSON.parse(fs.readFileSync(CHANGES_FILE, 'utf8'));
-    return [...new Set([
-      ...(report.semester || []),
-      ...(report.changed || []).map((item) => item.key || item),
-    ])].filter(Boolean);
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch {
-    return [];
+    return {};
   }
+}
+
+function fetchChanges() {
+  return changedKeys([readReport(CHANGES_FILE), readReport(PON_PT_CHANGES_FILE)]);
 }
 
 function writeStatus(patch) {

@@ -48,6 +48,7 @@ def main():
     data = {}
     total = 0
     failed = []
+    changed = []
     any_changed = False
 
     for i, group in enumerate(targets, 1):
@@ -59,7 +60,7 @@ def main():
             validate(html, url, allow_short=True)
         except RuntimeError as exc:
             print(f'{prefix} BŁĄD {exc}', flush=True)
-            failed.append(group['key'])
+            failed.append({'key': group['key'], 'url': url, 'error': str(exc)})
             continue
 
         path = os.path.join(OUTDIR, group['key'] + '.html')
@@ -69,6 +70,10 @@ def main():
             with open(path, encoding='utf-8', errors='replace') as f:
                 old = sha(normalize(f.read()))
         same = old == digest
+        if not same:
+            changed.append({
+                'key': group['key'], 'previous_sha256': old, 'sha256': digest,
+            })
         if not (only_changed and same):
             with open(path, 'w', encoding='utf-8', newline='\n') as f:
                 f.write(html)
@@ -90,6 +95,11 @@ def main():
         print(f'{prefix} {len(rows):>3} zajęć Pon–Pt'
               f'{" (bez zmian)" if same else ""}', flush=True)
 
+    save_json(os.path.join(OUTDIR, 'changes.json'), {
+        'checked': datetime.datetime.now().isoformat(timespec='seconds'),
+        'changed': changed,
+        'failed': failed,
+    })
     if only_changed and not any_changed:
         print('\nBrak nowych danych — plan-pon-pt.json bez zmian.', flush=True)
         return 1 if failed else 0
@@ -99,7 +109,8 @@ def main():
     save_json(MANIFEST, manifest)
     print(f'\nGotowe: {PLAN_OUT} — {total} zajęć dla {len(data)} grup (Pon–Pt).', flush=True)
     if failed:
-        print(f'BŁĘDY: {len(failed)} — {", ".join(failed)}', flush=True)
+        keys = ", ".join(item['key'] for item in failed)
+        print(f'BŁĘDY: {len(failed)} — {keys}', flush=True)
         return 1
     return 0
 
