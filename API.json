@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "version": "2026.11.24-10",
-  "publishedAt": "2026-11-30T08:48:52.273Z",
+  "version": "2026.11.24-11",
+  "publishedAt": "2026-11-30T09:02:55.624Z",
   "minRuntime": {
     "python": "3.10",
     "node": "18",
     "electron": "37"
   },
-  "base": "https://raw.githubusercontent.com/KaucBartosz/plany-zajec-usos/v2026.11.24-10/",
+  "base": "https://raw.githubusercontent.com/KaucBartosz/plany-zajec-usos/v2026.11.24-11/",
   "files": [
     {
       "path": "aplikacja/package.json",
@@ -29,7 +29,7 @@
     },
     {
       "path": "aplikacja/src/main/app-version.json",
-      "sha256": "8ada2eb8b2e41a213a11e417c7648c58c27b8f972baeafabb5c24baf96cb9e56",
+      "sha256": "15ce91a2662b474c79ffd548f7fbc8a38bb575b309dbfaf4b2683b87596d68d5",
       "bytes": 33,
       "mode": "managed"
     },
@@ -47,8 +47,8 @@
     },
     {
       "path": "aplikacja/src/main/main.js",
-      "sha256": "3015eddfb7290a5796a310a394d176bd0aca580ca1235e2776d5e307de4f5aa2",
-      "bytes": 10282,
+      "sha256": "31c2d821340f878c612a7cc99486acfe27d3828946867c7308879551f2a33da2",
+      "bytes": 10379,
       "mode": "managed"
     },
     {
@@ -65,8 +65,8 @@
     },
     {
       "path": "aplikacja/src/main/print-files.js",
-      "sha256": "70248f176d5d4bf5e12306cbb619569b840654d3485b2c51e5553dc9ab64bd1e",
-      "bytes": 2115,
+      "sha256": "093f1f7da06741c006345d6d9e201f138ebbbcdb369f75315a282c16741da7d0",
+      "bytes": 2378,
       "mode": "managed"
     },
     {
@@ -89,14 +89,20 @@
     },
     {
       "path": "aplikacja/src/renderer/app.js",
-      "sha256": "549dc875fc72188ae903f29b68d11538536c2cfb3f1fad1b0e8cd655289c651f",
-      "bytes": 42235,
+      "sha256": "70725b4c7e299a1fcf8f2d36193a308b4543be02d261f2ecb60f949ecffe7bfe",
+      "bytes": 37742,
       "mode": "managed"
     },
     {
       "path": "aplikacja/src/renderer/index.html",
-      "sha256": "9767ef866448570fca8a1959c8f926c51692cc09529f28a506222ee443811859",
-      "bytes": 4752,
+      "sha256": "89e876f52eae45fa9e09d4fcaf3d7cdee6bbf7c583e328f12cad000f723d2cde",
+      "bytes": 4789,
+      "mode": "managed"
+    },
+    {
+      "path": "aplikacja/src/renderer/prints.js",
+      "sha256": "7106050587cee054c87f8e42279cba69412a2e2fd06211485ededcee0fb9edd6",
+      "bytes": 5028,
       "mode": "managed"
     },
     {
@@ -161,8 +167,14 @@
     },
     {
       "path": "aplikacja/test/print-files.test.js",
-      "sha256": "e3177f596b0961f5f4509b54298859d1ee13e2b1aa0147883816a0bfa4f6ebbf",
-      "bytes": 2914,
+      "sha256": "9790abfbbfce973a2122c0dc7f87bac1b6110ce2495ccaa26d78f07dd4b032c8",
+      "bytes": 3798,
+      "mode": "managed"
+    },
+    {
+      "path": "aplikacja/test/renderer-prints.test.js",
+      "sha256": "5a9f0dc604dd8a49ffe4749bf15c5e4354105a86c35f7fd376ff00939713e492",
+      "bytes": 10419,
       "mode": "managed"
     },
     {
@@ -299,8 +311,8 @@
     },
     {
       "path": "scripts/make_manifest.js",
-      "sha256": "d05058240e88c6fabc2c769bed9fadf34eb5ee6185e3f80f672be1330d418ae2",
-      "bytes": 4777,
+      "sha256": "288e6ace11c2d3edde590713c8b2587d2965ec3f1efc29e95fc82b4f3079d2b5",
+      "bytes": 4861,
       "mode": "managed"
     },
     {
@@ -412,5 +424,5 @@
       "mode": "local"
     }
   ],
-  "sig": "WRptAGP64alwjbFLOBVVTcEQyYJnIHQSqXcxxzPuF3ODE1sEBfT7t22PeNY1P6jJEd5HHvVoghXYqLFTkBsdCA=="
+  "sig": "7dMPQeLMTJDMXwYDJ66b8+zkBvticcIvSM4F9WHkFa+RBAvPOub0xfaxX2H4+SzXPfLKfs3hU1WVldf+Ac+nDw=="
 }
