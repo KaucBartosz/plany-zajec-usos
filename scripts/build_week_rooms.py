@@ -38,20 +38,16 @@ def room_variants(plan):
 
 
 def norm_room(room, variants, building):
-    """Pełna nazwa sali tylko, gdy jej numer jednoznacznie wskazuje budynek.
-
-    Dwa warianty (np. 205 w 001 i 009) odrzucamy razem z jawnym wpisem:
-    w danych tygodnia nie wiadomo, o którą salę chodzi.
-    """
+    """Jawny budynek wygrywa; goła sala tylko przy jednym wariancie."""
     text = (room or '').strip()
     if not text:
         return ''
     match = ROOM_BUILDING.match(text)
-    number = match.group(1).strip() if match else text
-    if match and match.group(2) != building:
-        return ''
-    buds = variants.get(number, set())
-    return f'{number}, bud. {building}' if buds == {building} else ''
+    if match:
+        number = match.group(1).strip()
+        return f'{number}, bud. {building}' if match.group(2) == building else ''
+    buds = variants.get(text, set())
+    return f'{text}, bud. {building}' if buds == {building} else ''
 
 
 def selected_rows(plan, building, rooms):

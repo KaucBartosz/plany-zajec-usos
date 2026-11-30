@@ -166,6 +166,21 @@
     "note": "",
     "typ_full": "Konwersatorium, grupa 1",
     "info": "KON, gr. 1 (102, bud. 009)"
+   },
+   {
+    "day": "Wtorek",
+    "start": "15:45",
+    "end": "17:15",
+    "course": "Seminarium magisterskie",
+    "code": "1100-PS5-SM-SJ",
+    "type": "SEM",
+    "group": "5",
+    "room": "205, bud. 009",
+    "teacher": "Beata Ziółkowska",
+    "event": "15:45 — 17:15",
+    "note": "",
+    "typ_full": "Seminarium, grupa 5",
+    "info": "SEM, gr. 5 (205, bud. 009)"
    }
   ]
  }

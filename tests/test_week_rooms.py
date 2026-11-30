@@ -38,21 +38,29 @@ class WeekRoomsTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.temp.cleanup()
 
-    def test_selected_rows_are_exactly_301_and_102(self):
-        self.assertEqual(set(self.selected), {'301, bud. 009', '102, bud. 009'})
+    def test_selected_rows_are_exactly_301_102_and_205(self):
+        self.assertEqual(set(self.selected),
+                         {'301, bud. 009', '102, bud. 009', '205, bud. 009'})
         for rows in self.selected.values():
             self.assertTrue(all('tag' in row for row in rows))
 
-    def test_ambiguous_and_out_of_scope_rooms_are_absent(self):
+    def test_only_explicit_205_survives_ambiguous_variants(self):
         for room in self.selected:
-            for bad in ('138', '205', '303'):
+            for bad in ('138', '303', '205, bud. 001'):
                 self.assertNotIn(bad, room)
+        rooms = {row['room'] for rows in self.selected.values() for row in rows}
+        self.assertNotIn('205', rooms)
+        self.assertNotIn('205, bud. 001', rooms)
+        self.assertNotIn('138, bud. 001', rooms)
+        self.assertNotIn('303', rooms)
+        self.assertIn('205, bud. 009', rooms)
 
     def test_main_writes_two_shots(self):
         self.assertEqual(self.rc, 0)
-        self.assertEqual(len(self.shots), 2)
+        self.assertEqual(len(self.shots), 3)
         self.assertEqual(set(self.shots), {
             'room-bud-009_sala-301-pn-pt', 'room-bud-009_sala-102-pn-pt',
+            'room-bud-009_sala-205-pn-pt',
         })
 
     def test_weekly_301_html_merges_parity_and_keeps_legend(self):
