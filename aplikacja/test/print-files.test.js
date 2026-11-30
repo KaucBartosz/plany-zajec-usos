@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { listPrintFiles, readPrintDataUrl } = require('../src/main/print-files');
+const { CATEGORIES, listPrintFiles, readPrintDataUrl } = require('../src/main/print-files');
 
 const DIRS = ['out/png', 'out/a4/png', 'out/tydzien-009/png'];
 
@@ -27,11 +27,30 @@ test('listPrintFiles zwraca pliki z trzech katalogów pogrupowane według katego
   ]);
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
 
-  assert.deepEqual(listPrintFiles(root), [
-    { id: 'semester:semestr.png', category: 'semester', label: 'semestr', path: 'out/png/semestr.png' },
-    { id: 'a4:a4.png', category: 'a4', label: 'a4', path: 'out/a4/png/a4.png' },
-    { id: 'week:tydzien.png', category: 'week', label: 'tydzien', path: 'out/tydzien-009/png/tydzien.png' },
+  const files = listPrintFiles(root, { building: '009' });
+  assert.deepEqual(files, [
+    { id: 'semester:semestr.png', category: 'semester', categoryLabel: 'Plany sal — cały semestr', label: 'semestr', path: 'out/png/semestr.png' },
+    { id: 'a4:a4.png', category: 'a4', categoryLabel: 'Kartki A4', label: 'a4', path: 'out/a4/png/a4.png' },
+    { id: 'week:tydzien.png', category: 'week', categoryLabel: 'Plany sal — bieżący tydzień 009', label: 'tydzien', path: 'out/tydzien-009/png/tydzien.png' },
   ]);
+});
+
+test('categoryLabel pochodzi z jednej definicji CATEGORIES', (t) => {
+  const root = fixture([['out/tydzien-009/png', 'tydzien.png', 'TYD']]);
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  assert.deepEqual(CATEGORIES.map((category) => category.label({ building: '009' })), [
+    'Plany sal — cały semestr',
+    'Kartki A4',
+    'Plany sal — bieżący tydzień 009',
+  ]);
+  assert.deepEqual(CATEGORIES.map((category) => category.label({})), [
+    'Plany sal — cały semestr',
+    'Kartki A4',
+    'Plany sal — bieżący tydzień',
+  ]);
+  assert.equal(listPrintFiles(root, { building: '009' })[0].categoryLabel,
+    CATEGORIES[2].label({ building: '009' }));
 });
 
 test('listPrintFiles pomija katalogi, których nie ma', (t) => {

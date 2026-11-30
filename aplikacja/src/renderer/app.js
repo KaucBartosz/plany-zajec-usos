@@ -27,9 +27,6 @@ const state = {
   closedCards: new Set(),
   exportPayload: null,
   lastFocus: null,
-  prints: null,
-  printData: new Map(),
-  printLastFocus: null,
   criteria: {
     source: 'semester', studyType: '', teachers: [], years: [], groupKeys: [],
     groupNumbers: [], days: [], types: [], weekendOnly: false, only009: true, query: '',
@@ -37,7 +34,6 @@ const state = {
   visible: new Set(DEFAULT_VISIBLE),
 };
 
-const PRINT_CATEGORY_ORDER = ['semester', 'a4', 'week'];
 const SETTINGS_KEY = 'planer-ustawienia-v1';
 
 function loadSettings() {
@@ -399,123 +395,10 @@ function renderGroupCards(groups) {
   }).join('');
 }
 
-// --- Podgląd gotowych wydruków (te same pliki PNG, które idą do druku) ---
-function printCategoryGroups(files) {
-  const building = state.data && state.data.meta ? state.data.meta.building : '';
-  const labels = {
-    semester: 'Plany sal — cały semestr',
-    a4: 'Kartki A4',
-    week: `Plany sal — bieżący tydzień${building ? ' ' + building : ''}`,
-  };
-  const groups = PRINT_CATEGORY_ORDER.map((id) => ({ id, label: labels[id], files: [] }));
-  const byId = new Map(groups.map((group) => [group.id, group]));
-  for (const file of files) {
-    let group = byId.get(file.category);
-    if (!group) {
-      group = { id: file.category, label: file.category, files: [] };
-      groups.push(group);
-      byId.set(group.id, group);
-    }
-    group.files.push(file);
-  }
-  return groups.filter((group) => group.files.length);
-}
-
-async function getPrintDataUrl(rel) {
-  if (state.printData.has(rel)) return state.printData.get(rel);
-  const result = await window.planerApi.getPrint(rel);
-  if (!result.ok || !result.dataUrl) {
-    throw new Error(result.error || 'Nie udało się wczytać wydruku.');
-  }
-  state.printData.set(rel, result.dataUrl);
-  return result.dataUrl;
-}
-
-async function loadPrintThumbnails() {
-  const images = [...document.querySelectorAll('#wyniki img[data-print-path]')]
-    .filter((img) => !img.src);
-  for (const img of images) {
-    if (state.view !== 'prints' || !document.contains(img)) return;
-    try {
-      img.src = await getPrintDataUrl(img.dataset.printPath);
-    } catch {
-      // Jeden uszkodzony plik nie blokuje pozostałych miniaturek.
-    }
-  }
-}
-
-function renderPrints() {
-  const target = $('#wyniki');
-  if (!window.planerApi) {
-    target.innerHTML = '<p class="empty">Uruchom aplikację przez npm start (Electron).</p>';
-    return;
-  }
-  if (state.prints === null) {
-    target.innerHTML = '<p class="count">Wczytywanie listy wydruków…</p>';
-    window.planerApi.listPrints().then((files) => {
-      state.prints = Array.isArray(files) ? files : [];
-      if (state.view === 'prints') renderPrints();
-    }).catch((error) => {
-      state.prints = [];
-      if (state.view === 'prints') {
-        target.innerHTML = `<p class="empty">Błąd wczytania wydruków: ${escapeHtml(error.message)}</p>`;
-      }
-    });
-    return;
-  }
-  if (!state.prints.length) {
-    target.innerHTML = '<p class="empty">Uruchom Ponów wydruki, aby wygenerować pliki</p>';
-    return;
-  }
-  target.innerHTML = printCategoryGroups(state.prints).map((group) => `
-    <section class="print-group">
-      <h2>${escapeHtml(group.label)} <small>${group.files.length}</small></h2>
-      <div class="print-grid">${group.files.map((file) => `
-        <button type="button" class="print-thumb" data-print-id="${escapeHtml(file.id)}" title="${escapeHtml(file.label)}">
-          <img data-print-path="${escapeHtml(file.path)}" alt="">
-          <span>${escapeHtml(file.label)}</span>
-        </button>`).join('')}</div>
-    </section>`).join('');
-  loadPrintThumbnails();
-}
-
-function closePrintLightbox() {
-  const box = $('#print-lightbox');
-  if (box.hidden) return;
-  box.hidden = true;
-  box.replaceChildren();
-  if (state.printLastFocus && state.printLastFocus.focus) state.printLastFocus.focus();
-  state.printLastFocus = null;
-}
-
-async function openPrintLightbox(file) {
-  const box = $('#print-lightbox');
-  state.printLastFocus = document.activeElement;
-  box.hidden = false;
-  box.innerHTML = `<div class="lightbox-box" role="dialog" aria-modal="true" aria-label="Podgląd wydruku">
-    <div class="lightbox-bar"><strong>${escapeHtml(file.label)}</strong>
-      <button type="button" data-print-close>Zamknij</button></div>
-    <div class="lightbox-image">Wczytywanie…</div>
-  </div>`;
-  const close = box.querySelector('[data-print-close]');
-  close.focus();
-  const imageArea = box.querySelector('.lightbox-image');
-  try {
-    const dataUrl = await getPrintDataUrl(file.path);
-    if (box.hidden) return;
-    const img = document.createElement('img');
-    img.src = dataUrl;
-    img.alt = file.label;
-    imageArea.replaceChildren(img);
-  } catch (error) {
-    if (!box.hidden) imageArea.textContent = `Błąd podglądu: ${error.message}`;
-  }
-}
-
 function renderResults() {
   if (!state.data) return;
   if (state.view === 'prints') {
-    renderPrints();
+    window.PlanerPrints.renderPrints();
     return;
   }
   const entries = sortEntries(filterEntries(state.data.entries, state.criteria, state.data.meta));
@@ -610,13 +493,12 @@ document.addEventListener('input', (event) => {
 
 document.addEventListener('click', (event) => {
   if (event.target.id === 'print-lightbox' || event.target.closest('[data-print-close]')) {
-    closePrintLightbox();
+    window.PlanerPrints.closePrintLightbox();
     return;
   }
   const thumb = event.target.closest('[data-print-id]');
   if (thumb) {
-    const file = (state.prints || []).find((item) => item.id === thumb.dataset.printId);
-    if (file) openPrintLightbox(file);
+    window.PlanerPrints.openPrintById(thumb.dataset.printId);
     return;
   }
   const tabButton = event.target.closest('[data-tab]');
@@ -758,6 +640,7 @@ if (window.planerApi) {
     $('#stop-fetch').disabled = true;
     const bar = $('#progress-bar');
     bar.classList.remove('indeterminate');
+    window.PlanerPrints.invalidatePrints();
     if (result.cancelled) {
       bar.style.width = '0%';
       $('#progress-track').setAttribute('aria-valuenow', '0');
@@ -770,9 +653,6 @@ if (window.planerApi) {
       $('#progress-label').textContent = result.noChanges
         ? 'Brak nowych danych.' : 'Zakończono. Dane i wydruki odświeżone.';
       $('#ponow-wydruki').disabled = false;
-      // Świeżo zbudowane pliki muszą być widoczne w podglądzie bez restartu.
-      state.prints = null;
-      state.printData.clear();
       await load();
     } else {
       $('#ponow-wydruki').disabled = false;
@@ -792,6 +672,8 @@ $('#stop-fetch').addEventListener('click', async () => {
     await window.planerApi.cancelFetch();
   } catch (error) {
     appendLog(error.message, 'error');
+    button.disabled = false;
+    $('#progress-label').textContent = 'Przerwanie nie udało się.';
   }
 });
 
@@ -962,13 +844,12 @@ document.addEventListener('keydown', (event) => {
   const lightbox = $('#print-lightbox');
   if (!lightbox.hidden) {
     if (event.key === 'Escape') {
-      closePrintLightbox();
+      window.PlanerPrints.closePrintLightbox();
       return;
     }
     if (event.key === 'Tab') {
       event.preventDefault();
-      const close = lightbox.querySelector('[data-print-close]');
-      if (close) close.focus();
+      window.PlanerPrints.focusPrintClose();
     }
     return;
   }

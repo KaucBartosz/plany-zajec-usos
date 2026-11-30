@@ -41,9 +41,13 @@ const PRINTS = {
   rooms: { dir: 'sale-pon-pt', name: (b) => `sale-pon-pt-bud-${b}.pdf`, title: 'Wydrukuj plan semestralny sal' },
 };
 
-function printSource(mode) {
-  const { building } = require(path.join(DATA_ROOT, 'scripts', 'print-config'))
+function printConfig() {
+  return require(path.join(DATA_ROOT, 'scripts', 'print-config'))
     .loadConfig(path.join(DATA_ROOT, 'scripts'));
+}
+
+function printSource(mode) {
+  const { building } = printConfig();
   return path.join(DATA_ROOT, 'out', 'druk', PRINTS[mode].dir, PRINTS[mode].name(building));
 }
 
@@ -262,7 +266,8 @@ ipcMain.handle('print:run', async (_event, mode) => {
     });
   });
 });
-ipcMain.handle('print:list', () => listPrintFiles(DATA_ROOT));
+ipcMain.handle('print:list', () =>
+  listPrintFiles(DATA_ROOT, { building: printConfig().building }));
 ipcMain.handle('print:get', (_event, rel) => readPrintDataUrl(DATA_ROOT, rel));
 ipcMain.handle('fetch:start', (event) => {
   if (fetchProcess) return { started: false, error: 'Pobieranie już trwa.' };

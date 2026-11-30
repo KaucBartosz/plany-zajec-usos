@@ -4,12 +4,16 @@ const fs = require('fs');
 const path = require('path');
 
 // Jedyna lista katalogów z wydrukami. Kolejność determinuje grupy w widoku
-// Wydruki; etykiety kategorii są powtarzane w rendererze — brak require
-// w kodzie renderera.
+// Wydruki, a label() jest jedynym źródłem etykiet kategorii — renderer czyta
+// gotową etykietę z IPC.
 const CATEGORIES = [
-  { id: 'semester', dir: path.join('out', 'png') },
-  { id: 'a4', dir: path.join('out', 'a4', 'png') },
-  { id: 'week', dir: path.join('out', 'tydzien-009', 'png') },
+  { id: 'semester', dir: path.join('out', 'png'), label: () => 'Plany sal — cały semestr' },
+  { id: 'a4', dir: path.join('out', 'a4', 'png'), label: () => 'Kartki A4' },
+  {
+    id: 'week',
+    dir: path.join('out', 'tydzien-009', 'png'),
+    label: ({ building } = {}) => `Plany sal — bieżący tydzień${building ? ' ' + building : ''}`,
+  },
 ];
 
 function allowedDirs(root) {
@@ -21,7 +25,7 @@ function isInside(root, absolute) {
     absolute === dir || absolute.startsWith(dir + path.sep));
 }
 
-function listPrintFiles(root) {
+function listPrintFiles(root, options = {}) {
   const files = [];
   for (const category of CATEGORIES) {
     const absolute = path.resolve(root, category.dir);
@@ -39,6 +43,7 @@ function listPrintFiles(root) {
       files.push({
         id: `${category.id}:${name}`,
         category: category.id,
+        categoryLabel: category.label(options),
         label: name.replace(/\.png$/i, ''),
         path: path.join(category.dir, name).split(path.sep).join('/'),
       });
