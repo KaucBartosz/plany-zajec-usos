@@ -763,6 +763,8 @@ if (window.planerApi) {
       $('#progress-track').setAttribute('aria-valuenow', '0');
       $('#progress-label').textContent = 'Przerwano pobieranie.';
       appendLog(`Pobieranie przerwane: ${result.step || 'bieżący krok'}`, 'error');
+      $('#ponow-wydruki').disabled = false;
+      await load();
     } else if (result.code === 0) {
       bar.style.width = '100%';
       $('#progress-label').textContent = result.noChanges
