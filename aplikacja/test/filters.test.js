@@ -86,6 +86,37 @@ test('sortEntries porządkuje dni i godziny', () => {
   ]);
 });
 
+test('only009 przepuszcza salę 009 i gołą salę z jednym wariantem budynku', () => {
+  const options = {
+    building: '009',
+    buildingRooms: ['2', '102', '103', '104', '205', '301', '302', '305', '405', '406', '407', '408'],
+  };
+  const rows = [
+    entry({ id: 'explicit-301', room: '301, bud. 009' }),
+    entry({ id: 'bare-102', room: '102' }),
+    entry({ id: 'explicit-138', room: '138, bud. 001' }),
+    entry({ id: 'bare-205', room: '205' }),
+    entry({ id: 'bare-303', room: '303' }),
+    entry({ id: 'variant-102', room: '102, bud. 009' }),
+    entry({ id: 'variant-205-001', room: '205, bud. 001' }),
+    entry({ id: 'variant-205-009', room: '205, bud. 009' }),
+  ];
+
+  const result = filters.filterEntries(rows, { only009: true }, options);
+  assert.deepEqual(result.map((row) => row.id), [
+    'explicit-301', 'bare-102', 'variant-102', 'variant-205-009',
+  ]);
+
+  const variants = new Map([
+    ['102', new Set(['009'])],
+    ['205', new Set(['001', '009'])],
+  ]);
+  assert.equal(filters.resolveRoomWithVariants('102', variants), '009');
+  assert.equal(filters.resolveRoomWithVariants('205', variants), '');
+  assert.equal(filters.resolveRoomWithVariants('303', variants), '');
+  assert.equal(filters.resolveRoomWithVariants('301, bud. 009', variants), '009');
+});
+
 test('smoke test na realnym plan.json', () => {
   const root = path.resolve(__dirname, '..', '..');
   const data = loadAll(root);

@@ -29,7 +29,7 @@ const state = {
   lastFocus: null,
   criteria: {
     source: 'semester', studyType: '', teachers: [], years: [], groupKeys: [],
-    groupNumbers: [], days: [], types: [], weekendOnly: false, query: '',
+    groupNumbers: [], days: [], types: [], weekendOnly: false, only009: true, query: '',
   },
   visible: new Set(DEFAULT_VISIBLE),
 };
@@ -72,6 +72,7 @@ function applySettings() {
   if (raw.source === 'semester' || raw.source === 'week') state.criteria.source = raw.source;
   state.criteria.studyType = typeof raw.studyType === 'string' ? raw.studyType : '';
   state.criteria.weekendOnly = Boolean(raw.weekendOnly);
+  state.criteria.only009 = raw.only009 !== false;
   state.criteria.query = typeof raw.query === 'string' ? raw.query : '';
   if (['table', 'groups', 'rooms'].includes(saved.view)) state.view = saved.view;
   state.visible = new Set(Array.isArray(saved.visible)
@@ -200,7 +201,8 @@ function renderFilters() {
   $('#filtry').innerHTML = `
     <button type="button" id="wyczysc" class="clear">Wyczyść filtry</button>
     ${section('source', 'Zakres',
-      sourceRadio('semester', 'cały semestr') + sourceRadio('week', 'ten tydzień'))}
+      sourceRadio('semester', 'cały semestr') + sourceRadio('week', 'ten tydzień') +
+      `<label class="opt"><input type="checkbox" id="only-009"${state.criteria.only009 ? ' checked' : ''}> <span>tylko sale w budynku 009 (12 sal)</span></label>`)}
     ${section('study', 'Tryb studiów', [
       ['', 'wszyscy (SJ + NJ)'],
       ['stacjonarne', 'SJ — stacjonarne'],
@@ -394,7 +396,7 @@ function renderGroupCards(groups) {
 
 function renderResults() {
   if (!state.data) return;
-  const entries = sortEntries(filterEntries(state.data.entries, state.criteria));
+  const entries = sortEntries(filterEntries(state.data.entries, state.criteria, state.data.meta));
   state.lastEntries = entries;
   let content = '';
   if (state.view === 'groups') {
@@ -452,7 +454,7 @@ document.addEventListener('change', (event) => {
     const source = target.value;
     state.criteria = {
       source, studyType: '', teachers: [], years: [], groupKeys: [], groupNumbers: [],
-      days: [], types: [], weekendOnly: false, query: '',
+      days: [], types: [], weekendOnly: false, only009: true, query: '',
     };
     setQuery('');
     $('#weekend-only').checked = false;
@@ -470,6 +472,9 @@ document.addEventListener('change', (event) => {
     renderResults();
   } else if (target.id === 'weekend-only') {
     state.criteria.weekendOnly = target.checked;
+    renderResults();
+  } else if (target.id === 'only-009') {
+    state.criteria.only009 = target.checked;
     renderResults();
   }
   saveSettings();
@@ -495,7 +500,7 @@ document.addEventListener('click', (event) => {
   if (event.target.id !== 'wyczysc') return;
   state.criteria = {
     source: state.criteria.source, studyType: '', teachers: [], years: [],
-    groupKeys: [], groupNumbers: [], days: [], types: [], weekendOnly: false, query: '',
+    groupKeys: [], groupNumbers: [], days: [], types: [], weekendOnly: false, only009: true, query: '',
   };
   setQuery('');
   $('#weekend-only').checked = false;
@@ -662,6 +667,7 @@ function filterSummary() {
   if (state.criteria.studyType === 'niestacjonarne') parts.push('NJ — niestacjonarne');
   if (state.criteria.source === 'week') parts.push('bieżący tydzień');
   if (state.criteria.weekendOnly) parts.push('tylko weekend');
+  if (state.criteria.only009) parts.push('tylko sale w budynku 009 (12 sal)');
   for (const [key, label] of Object.entries(labels)) {
     const values = state.criteria[key];
     if (!values.length) continue;

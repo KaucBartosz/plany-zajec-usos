@@ -6,6 +6,8 @@ Kody grup (grupa_kod / cykl) są w `groups.py`.
 
 # --- Co generujemy -----------------------------------------------------------
 BUILDING = '009'                       # numer budynku; sale spoza niego są pomijane
+# Biała lista sal w budynku 009 używana przez filtr „Plansza sali” w aplikacji.
+BUILDING_ROOMS = {'2', '102', '103', '104', '205', '301', '302', '305', '405', '406', '407', '408'}
 FACULTY = 'Wydział Psychologii UKW'
 SEMESTER = 'semestr zimowy 2026/2027'
 

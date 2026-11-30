@@ -50,7 +50,35 @@
     return Number.isFinite(hours) && Number.isFinite(minutes) ? hours * 60 + minutes : Infinity;
   }
 
-  function filterEntries(entries, criteria) {
+  const ROOM_BUILDING = /^(.+?),\s*bud\.\s*(\d+)$/;
+
+  function parseRoomBuilding(room) {
+    const match = ROOM_BUILDING.exec(String(room == null ? '' : room).trim());
+    return match ? { name: match[1].trim(), building: match[2] } : null;
+  }
+
+  // Numer sali -> zbiór budynków, w których występuje w danych.
+  function roomVariantMap(entries) {
+    const map = new Map();
+    for (const entry of entries || []) {
+      const parsed = parseRoomBuilding(entry.room);
+      if (!parsed) continue;
+      if (!map.has(parsed.name)) map.set(parsed.name, new Set());
+      map.get(parsed.name).add(parsed.building);
+    }
+    return map;
+  }
+
+  // Jawny budynek wygrywa; goła sala tylko przy jednym jednoznacznym wariancie.
+  function resolveRoomWithVariants(room, variants) {
+    const text = String(room == null ? '' : room).trim();
+    const parsed = parseRoomBuilding(text);
+    if (parsed) return parsed.building;
+    const options = variants instanceof Map ? variants.get(text) : null;
+    return options && options.size === 1 ? [...options][0] : '';
+  }
+
+  function filterEntries(entries, criteria, options = {}) {
     const c = criteria || {};
     const teachers = asSet(c.teachers);
     const years = asSet(c.years);
@@ -62,6 +90,10 @@
     const query = norm(c.query);
     const source = c.source === 'week' ? 'week' : 'semester';
     const weekendOnly = Boolean(c.weekendOnly);
+    const building = String(options.building || '');
+    const buildingRooms = asSet(options.buildingRooms);
+    const onlyBuilding = Boolean(c.only009) && Boolean(building) && buildingRooms.size > 0;
+    const variants = onlyBuilding ? roomVariantMap(entries) : null;
 
     return (entries || []).filter((entry) => {
       if (entry.source !== source) return false;
@@ -76,6 +108,12 @@
       if (query) {
         const haystack = norm([entry.course, entry.teacher, entry.room, entry.code, entry.note].join(' '));
         if (!haystack.includes(query)) return false;
+      }
+      if (onlyBuilding) {
+        const room = String(entry.room || '').trim();
+        if (resolveRoomWithVariants(room, variants) !== building) return false;
+        const parsed = parseRoomBuilding(room);
+        if (!buildingRooms.has(parsed ? parsed.name : room)) return false;
       }
       return true;
     });
@@ -121,6 +159,7 @@
     DEFAULT_VISIBLE,
     parseGroupKey,
     filterEntries,
+    resolveRoomWithVariants,
     sortEntries,
     collectOptions,
   };

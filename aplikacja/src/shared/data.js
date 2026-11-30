@@ -13,6 +13,36 @@ function readJson(file) {
   }
 }
 
+function readBuildingConfig(root) {
+  const readText = (name) => {
+    const file = path.join(root, 'scripts', name);
+    return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  };
+  const assignment = (text, name) => {
+    const match = new RegExp('^' + name + '\\s*=\\s*([^\\r\\n]*)', 'm').exec(text);
+    return match ? match[1].replace(/#.*$/, '').trim() : null;
+  };
+  const quoted = (value) => {
+    const match = /^(['"])([^'"]*)\1/.exec(value || '');
+    return match ? match[2] : null;
+  };
+  const roomList = (value) => {
+    const match = /^\{([^}]*)\}/.exec(value || '');
+    if (!match) return null;
+    return [...match[1].matchAll(/['"]([^'"]+)['"]/g)].map((item) => item[1]);
+  };
+
+  const result = { building: '', buildingRooms: [] };
+  for (const name of ['config_default.py', 'config.py']) {
+    const text = readText(name);
+    const building = quoted(assignment(text, 'BUILDING'));
+    if (building != null) result.building = building;
+    const rooms = roomList(assignment(text, 'BUILDING_ROOMS'));
+    if (rooms != null) result.buildingRooms = rooms;
+  }
+  return result;
+}
+
 function flatten(plan, source) {
   const entries = [];
   const groups = [];
@@ -47,6 +77,7 @@ function loadAll(rootDir) {
   const configValue = (name) =>
     configText.match(new RegExp(`^${name}\\s*=\\s*['"]([^'"]+)['"]`, 'm'))?.[1] || '';
 
+  const buildingConfig = readBuildingConfig(root);
   const semesterPlan = readJson(path.join(root, 'plan.json'));
   const weekPlan = readJson(path.join(root, 'html', 'week', 'plan.json'));
   const weekPonPtPlan = readJson(path.join(root, 'html', 'week', 'plan-pon-pt.json'));
@@ -64,6 +95,8 @@ function loadAll(rootDir) {
       semesterCount: semester.entries.length,
       weekCount: week.entries.length + weekPonPt.entries.length,
       weekPonPtCount: weekPonPt.entries.length,
+      building: buildingConfig.building,
+      buildingRooms: buildingConfig.buildingRooms,
       faculty: configValue('FACULTY'),
       semester: configValue('SEMESTER'),
       dataFetchedAt: status.dataFetchedAt || null,
@@ -73,4 +106,4 @@ function loadAll(rootDir) {
   };
 }
 
-module.exports = { loadAll, readJson, flatten };
+module.exports = { loadAll, readBuildingConfig, readJson, flatten };
