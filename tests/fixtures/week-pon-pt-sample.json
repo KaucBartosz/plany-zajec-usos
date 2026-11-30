@@ -1,0 +1,172 @@
+{
+ "SJ-I": {
+  "title": "301, bud. 009 — zajęcia parzyste",
+  "label": "I rok",
+  "folder": "stacjonarne",
+  "rows": [
+   {
+    "day": "Poniedziałek",
+    "start": "8:00",
+    "end": "9:30",
+    "course": "Wstęp do psychologii",
+    "code": "1100-PS1-WP-SJ",
+    "type": "WYK",
+    "group": "1",
+    "room": "301, bud. 009",
+    "teacher": "Jan Kowalski",
+    "event": "8:00 — 9:30",
+    "note": "parz.",
+    "typ_full": "Wykład, grupa 1",
+    "info": "WYK, gr. 1 (301, bud. 009)"
+   }
+  ]
+ },
+ "SJ-II": {
+  "title": "301, bud. 009 — ten sam slot, tydzień nieparzysty",
+  "label": "II rok",
+  "folder": "stacjonarne",
+  "rows": [
+   {
+    "day": "Poniedziałek",
+    "start": "8:00",
+    "end": "9:30",
+    "course": "Psychologia poznawcza",
+    "code": "1100-PS2-PP-SJ",
+    "type": "WYK",
+    "group": "2",
+    "room": "301, bud. 009",
+    "teacher": "Anna Nowak",
+    "event": "8:00 — 9:30",
+    "note": "niep.",
+    "typ_full": "Wykład, grupa 2",
+    "info": "WYK, gr. 2 (301, bud. 009)"
+   }
+  ]
+ },
+ "SJ-III": {
+  "title": "Sale spoza wyboru: 138 i 303",
+  "label": "III rok",
+  "folder": "stacjonarne",
+  "rows": [
+   {
+    "day": "Wtorek",
+    "start": "10:00",
+    "end": "11:00",
+    "course": "Seminarium z psychologii klinicznej",
+    "code": "1100-PS3-PK-SJ",
+    "type": "SEM",
+    "group": "1",
+    "room": "138, bud. 001",
+    "teacher": "Maria Wiśniewska",
+    "event": "10:00 — 11:00",
+    "note": "",
+    "typ_full": "Seminarium, grupa 1",
+    "info": "SEM, gr. 1 (138, bud. 001)"
+   },
+   {
+    "day": "Wtorek",
+    "start": "12:00",
+    "end": "13:00",
+    "course": "Psychologia społeczna",
+    "code": "1100-PS3-PS-SJ",
+    "type": "KON",
+    "group": "3",
+    "room": "303",
+    "teacher": "Piotr Zawadzki",
+    "event": "12:00 — 13:00",
+    "note": "",
+    "typ_full": "Konwersatorium, grupa 3",
+    "info": "KON, gr. 3 (303)"
+   }
+  ]
+ },
+ "SJ-IV": {
+  "title": "Goła sala 102 i niejednoznaczna sala 205",
+  "label": "IV rok",
+  "folder": "stacjonarne",
+  "rows": [
+   {
+    "day": "Wtorek",
+    "start": "11:00",
+    "end": "12:00",
+    "course": "Metody badania osobowości",
+    "code": "1100-PS4-MBO-SJ",
+    "type": "KON",
+    "group": "1",
+    "room": "102",
+    "teacher": "Julia Banach",
+    "event": "11:00 — 12:00",
+    "note": "",
+    "typ_full": "Konwersatorium, grupa 1",
+    "info": "KON, gr. 1 (102)"
+   },
+   {
+    "day": "Wtorek",
+    "start": "11:00",
+    "end": "12:00",
+    "course": "Seminarium magisterskie",
+    "code": "1100-PS4-SM-SJ",
+    "type": "SEM",
+    "group": "2",
+    "room": "205",
+    "teacher": "Karolina Szatkowska",
+    "event": "11:00 — 12:00",
+    "note": "",
+    "typ_full": "Seminarium, grupa 2",
+    "info": "SEM, gr. 2 (205)"
+   },
+   {
+    "day": "Wtorek",
+    "start": "12:15",
+    "end": "13:45",
+    "course": "Seminarium magisterskie",
+    "code": "1100-PS4-SM-SJ",
+    "type": "SEM",
+    "group": "3",
+    "room": "205, bud. 001",
+    "teacher": "Aleksandra Wolska",
+    "event": "12:15 — 13:45",
+    "note": "",
+    "typ_full": "Seminarium, grupa 3",
+    "info": "SEM, gr. 3 (205, bud. 001)"
+   },
+   {
+    "day": "Wtorek",
+    "start": "14:00",
+    "end": "15:30",
+    "course": "Seminarium magisterskie",
+    "code": "1100-PS4-SM-SJ",
+    "type": "SEM",
+    "group": "4",
+    "room": "205, bud. 009",
+    "teacher": "Magdalena Liberacka-Dwojak",
+    "event": "14:00 — 15:30",
+    "note": "",
+    "typ_full": "Seminarium, grupa 4",
+    "info": "SEM, gr. 4 (205, bud. 009)"
+   }
+  ]
+ },
+ "SJ-V": {
+  "title": "Jawny wariant sali 102",
+  "label": "V rok",
+  "folder": "stacjonarne",
+  "rows": [
+   {
+    "day": "Wtorek",
+    "start": "11:00",
+    "end": "12:00",
+    "course": "Metody badania osobowości",
+    "code": "1100-PS5-MBO-SJ",
+    "type": "KON",
+    "group": "1",
+    "room": "102, bud. 009",
+    "teacher": "Julia Banach",
+    "event": "11:00 — 12:00",
+    "note": "",
+    "typ_full": "Konwersatorium, grupa 1",
+    "info": "KON, gr. 1 (102, bud. 009)"
+   }
+  ]
+ }
+}
