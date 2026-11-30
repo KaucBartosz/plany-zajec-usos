@@ -53,6 +53,7 @@ const MANAGED = [
   'aplikacja/src/main/export-template.js',
   'aplikacja/src/main/export.js',
   'aplikacja/src/main/print-css.js',
+  'aplikacja/src/main/print-files.js',
   'aplikacja/src/main/main.js',
   'aplikacja/src/main/preload.js',
   'aplikacja/src/main/update-core.js',

@@ -33,11 +33,12 @@
             <label><input type="radio" name="view" value="table"> Tabela</label>
             <label><input type="radio" name="view" value="groups" checked> Karty grup</label>
             <label><input type="radio" name="view" value="rooms"> Plansza sali</label>
+            <label><input type="radio" name="view" value="prints"> Wydruki</label>
           </div>
           <label><input type="checkbox" id="weekend-only"> tylko weekend</label>
           <input type="search" id="query" name="query" autocomplete="off" placeholder="Szukaj: przedmiot, prowadzący, sala…">
           <button type="button" id="odswiez">Odśwież dane</button>
-          <button type="button" id="ponow-wydruki" disabled>Ponów wydruki</button>
+          <button type="button" id="ponow-wydruki">Ponów wydruki</button>
         </div>
         <div id="wyniki"></div>
       </main>
@@ -57,6 +58,8 @@
       <pre id="fetch-log" class="fetch-log"></pre>
     </section>
   </div>
+
+  <div id="print-lightbox" class="lightbox" hidden></div>
 
   <div id="eksport-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="eksport-tytul">
     <div class="modal-box">

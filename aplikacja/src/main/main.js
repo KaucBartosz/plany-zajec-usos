@@ -7,6 +7,7 @@ const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
 const { loadAll } = require('../shared/data');
 const { changedKeys, phaseStatusPatch } = require('../shared/status');
 const { exportPlan } = require('./export');
+const { listPrintFiles, readPrintDataUrl } = require('./print-files');
 
 // aplikacja/src/main -> trzy poziomy w górę = folder główny projektu (plan.json)
 const DATA_ROOT = path.resolve(__dirname, '..', '..', '..');
@@ -261,6 +262,8 @@ ipcMain.handle('print:run', async (_event, mode) => {
     });
   });
 });
+ipcMain.handle('print:list', () => listPrintFiles(DATA_ROOT));
+ipcMain.handle('print:get', (_event, rel) => readPrintDataUrl(DATA_ROOT, rel));
 ipcMain.handle('fetch:start', (event) => {
   if (fetchProcess) return { started: false, error: 'Pobieranie już trwa.' };
   runPhases(event.sender, ['data', 'build']);

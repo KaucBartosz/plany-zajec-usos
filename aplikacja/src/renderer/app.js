@@ -27,6 +27,9 @@ const state = {
   closedCards: new Set(),
   exportPayload: null,
   lastFocus: null,
+  prints: null,
+  printData: new Map(),
+  printLastFocus: null,
   criteria: {
     source: 'semester', studyType: '', teachers: [], years: [], groupKeys: [],
     groupNumbers: [], days: [], types: [], weekendOnly: false, only009: true, query: '',
@@ -34,6 +37,7 @@ const state = {
   visible: new Set(DEFAULT_VISIBLE),
 };
 
+const PRINT_CATEGORY_ORDER = ['semester', 'a4', 'week'];
 const SETTINGS_KEY = 'planer-ustawienia-v1';
 
 function loadSettings() {
@@ -74,7 +78,7 @@ function applySettings() {
   state.criteria.weekendOnly = Boolean(raw.weekendOnly);
   state.criteria.only009 = raw.only009 !== false;
   state.criteria.query = typeof raw.query === 'string' ? raw.query : '';
-  if (['table', 'groups', 'rooms'].includes(saved.view)) state.view = saved.view;
+  if (['table', 'groups', 'rooms', 'prints'].includes(saved.view)) state.view = saved.view;
   state.visible = new Set(Array.isArray(saved.visible)
     ? saved.visible.filter((key) => FIELD_KEYS.includes(key)) : DEFAULT_VISIBLE);
   if (Array.isArray(saved.openSections)) {
@@ -189,6 +193,7 @@ function renderFiltersPreservingScroll() {
 
 function renderFilters() {
   if (!state.data) return;
+  const meta = state.data.meta;
   const sourceEntries = state.data.entries.filter((entry) => entry.source === state.criteria.source);
   const options = collectOptions(sourceEntries);
   const keys = groupKeyOptions(sourceEntries);
@@ -202,7 +207,7 @@ function renderFilters() {
     <button type="button" id="wyczysc" class="clear">Wyczyść filtry</button>
     ${section('source', 'Zakres',
       sourceRadio('semester', 'cały semestr') + sourceRadio('week', 'ten tydzień') +
-      `<label class="opt"><input type="checkbox" id="only-009"${state.criteria.only009 ? ' checked' : ''}> <span>tylko sale w budynku 009 (12 sal)</span></label>`)}
+      `<label class="opt"><input type="checkbox" id="only-009"${state.criteria.only009 ? ' checked' : ''}> <span>tylko sale w budynku ${escapeHtml(meta.building)} (${meta.buildingRooms.length} sal)</span></label>`)}
     ${section('study', 'Tryb studiów', [
       ['', 'wszyscy (SJ + NJ)'],
       ['stacjonarne', 'SJ — stacjonarne'],
@@ -394,8 +399,125 @@ function renderGroupCards(groups) {
   }).join('');
 }
 
+// --- Podgląd gotowych wydruków (te same pliki PNG, które idą do druku) ---
+function printCategoryGroups(files) {
+  const building = state.data && state.data.meta ? state.data.meta.building : '';
+  const labels = {
+    semester: 'Plany sal — cały semestr',
+    a4: 'Kartki A4',
+    week: `Plany sal — bieżący tydzień${building ? ' ' + building : ''}`,
+  };
+  const groups = PRINT_CATEGORY_ORDER.map((id) => ({ id, label: labels[id], files: [] }));
+  const byId = new Map(groups.map((group) => [group.id, group]));
+  for (const file of files) {
+    let group = byId.get(file.category);
+    if (!group) {
+      group = { id: file.category, label: file.category, files: [] };
+      groups.push(group);
+      byId.set(group.id, group);
+    }
+    group.files.push(file);
+  }
+  return groups.filter((group) => group.files.length);
+}
+
+async function getPrintDataUrl(rel) {
+  if (state.printData.has(rel)) return state.printData.get(rel);
+  const result = await window.planerApi.getPrint(rel);
+  if (!result.ok || !result.dataUrl) {
+    throw new Error(result.error || 'Nie udało się wczytać wydruku.');
+  }
+  state.printData.set(rel, result.dataUrl);
+  return result.dataUrl;
+}
+
+async function loadPrintThumbnails() {
+  const images = [...document.querySelectorAll('#wyniki img[data-print-path]')]
+    .filter((img) => !img.src);
+  for (const img of images) {
+    if (state.view !== 'prints' || !document.contains(img)) return;
+    try {
+      img.src = await getPrintDataUrl(img.dataset.printPath);
+    } catch {
+      // Jeden uszkodzony plik nie blokuje pozostałych miniaturek.
+    }
+  }
+}
+
+function renderPrints() {
+  const target = $('#wyniki');
+  if (!window.planerApi) {
+    target.innerHTML = '<p class="empty">Uruchom aplikację przez npm start (Electron).</p>';
+    return;
+  }
+  if (state.prints === null) {
+    target.innerHTML = '<p class="count">Wczytywanie listy wydruków…</p>';
+    window.planerApi.listPrints().then((files) => {
+      state.prints = Array.isArray(files) ? files : [];
+      if (state.view === 'prints') renderPrints();
+    }).catch((error) => {
+      state.prints = [];
+      if (state.view === 'prints') {
+        target.innerHTML = `<p class="empty">Błąd wczytania wydruków: ${escapeHtml(error.message)}</p>`;
+      }
+    });
+    return;
+  }
+  if (!state.prints.length) {
+    target.innerHTML = '<p class="empty">Uruchom Ponów wydruki, aby wygenerować pliki</p>';
+    return;
+  }
+  target.innerHTML = printCategoryGroups(state.prints).map((group) => `
+    <section class="print-group">
+      <h2>${escapeHtml(group.label)} <small>${group.files.length}</small></h2>
+      <div class="print-grid">${group.files.map((file) => `
+        <button type="button" class="print-thumb" data-print-id="${escapeHtml(file.id)}" title="${escapeHtml(file.label)}">
+          <img data-print-path="${escapeHtml(file.path)}" alt="">
+          <span>${escapeHtml(file.label)}</span>
+        </button>`).join('')}</div>
+    </section>`).join('');
+  loadPrintThumbnails();
+}
+
+function closePrintLightbox() {
+  const box = $('#print-lightbox');
+  if (box.hidden) return;
+  box.hidden = true;
+  box.replaceChildren();
+  if (state.printLastFocus && state.printLastFocus.focus) state.printLastFocus.focus();
+  state.printLastFocus = null;
+}
+
+async function openPrintLightbox(file) {
+  const box = $('#print-lightbox');
+  state.printLastFocus = document.activeElement;
+  box.hidden = false;
+  box.innerHTML = `<div class="lightbox-box" role="dialog" aria-modal="true" aria-label="Podgląd wydruku">
+    <div class="lightbox-bar"><strong>${escapeHtml(file.label)}</strong>
+      <button type="button" data-print-close>Zamknij</button></div>
+    <div class="lightbox-image">Wczytywanie…</div>
+  </div>`;
+  const close = box.querySelector('[data-print-close]');
+  close.focus();
+  const imageArea = box.querySelector('.lightbox-image');
+  try {
+    const dataUrl = await getPrintDataUrl(file.path);
+    if (box.hidden) return;
+    const img = document.createElement('img');
+    img.src = dataUrl;
+    img.alt = file.label;
+    imageArea.replaceChildren(img);
+  } catch (error) {
+    if (!box.hidden) imageArea.textContent = `Błąd podglądu: ${error.message}`;
+  }
+}
+
 function renderResults() {
   if (!state.data) return;
+  if (state.view === 'prints') {
+    renderPrints();
+    return;
+  }
   const entries = sortEntries(filterEntries(state.data.entries, state.criteria, state.data.meta));
   state.lastEntries = entries;
   let content = '';
@@ -451,13 +573,8 @@ document.addEventListener('change', (event) => {
     else state.visible.delete(target.dataset.visible);
     renderResults();
   } else if (target.name === 'source') {
-    const source = target.value;
-    state.criteria = {
-      source, studyType: '', teachers: [], years: [], groupKeys: [], groupNumbers: [],
-      days: [], types: [], weekendOnly: false, only009: true, query: '',
-    };
-    setQuery('');
-    $('#weekend-only').checked = false;
+    // Zmiana zakresu nie czyści pozostałych kryteriów.
+    state.criteria.source = target.value;
     renderFilters();
     renderResults();
   } else if (target.name === 'study-type') {
@@ -492,6 +609,16 @@ document.addEventListener('input', (event) => {
 });
 
 document.addEventListener('click', (event) => {
+  if (event.target.id === 'print-lightbox' || event.target.closest('[data-print-close]')) {
+    closePrintLightbox();
+    return;
+  }
+  const thumb = event.target.closest('[data-print-id]');
+  if (thumb) {
+    const file = (state.prints || []).find((item) => item.id === thumb.dataset.printId);
+    if (file) openPrintLightbox(file);
+    return;
+  }
   const tabButton = event.target.closest('[data-tab]');
   if (tabButton) {
     switchTab(tabButton.dataset.tab);
@@ -519,11 +646,13 @@ async function load() {
   try {
     state.data = await window.planerApi.loadData();
     const { semesterCount, weekCount, dataFetchedAt, buildFinishedAt } = state.data.meta;
+    const changes = state.data.meta.changes || [];
     let statusText = `Dane: ${semesterCount} zajęć w semestrze, ${weekCount} w bieżącym tygodniu.`;
     if (dataFetchedAt) statusText += ` · pobrano ${dataFetchedAt.slice(0, 16).replace('T', ' ')}`;
     if (dataFetchedAt && (!buildFinishedAt || buildFinishedAt < dataFetchedAt)) {
       statusText += ' · wydruki nieaktualne';
     }
+    statusText += ` · zmiany: ${changes.length}`;
     $('#status').textContent = statusText;
     pruneGroupKeys();
     pruneGroupNumbers();
@@ -614,11 +743,10 @@ if (window.planerApi) {
   window.planerApi.onFetchProgress((payload) => {
     if (payload.type === 'step') {
       appendLog(`== ${payload.label} (${payload.current}/${payload.total})`);
-      $('#progress-label').textContent = payload.label;
+      setProgress(payload.current, payload.total, payload.label);
       return;
     }
     appendLog(payload.text, payload.level);
-    if (payload.progress) setProgress(payload.progress.current, payload.progress.total, 'Postęp');
   });
 
   window.planerApi.onFetchDone(async (result) => {
@@ -637,6 +765,9 @@ if (window.planerApi) {
       $('#progress-label').textContent = result.noChanges
         ? 'Brak nowych danych.' : 'Zakończono. Dane i wydruki odświeżone.';
       $('#ponow-wydruki').disabled = false;
+      // Świeżo zbudowane pliki muszą być widoczne w podglądzie bez restartu.
+      state.prints = null;
+      state.printData.clear();
       await load();
     } else {
       $('#ponow-wydruki').disabled = false;
@@ -649,6 +780,9 @@ if (window.planerApi) {
 $('#start-fetch').addEventListener('click', startFetch);
 $('#ponow-wydruki').addEventListener('click', startBuild);
 $('#stop-fetch').addEventListener('click', async () => {
+  const button = $('#stop-fetch');
+  button.disabled = true;
+  $('#progress-label').textContent = 'Przerywanie…';
   try {
     await window.planerApi.cancelFetch();
   } catch (error) {
@@ -667,7 +801,10 @@ function filterSummary() {
   if (state.criteria.studyType === 'niestacjonarne') parts.push('NJ — niestacjonarne');
   if (state.criteria.source === 'week') parts.push('bieżący tydzień');
   if (state.criteria.weekendOnly) parts.push('tylko weekend');
-  if (state.criteria.only009) parts.push('tylko sale w budynku 009 (12 sal)');
+  if (state.criteria.only009) {
+    const meta = state.data ? state.data.meta : {};
+    parts.push(`tylko sale w budynku ${meta.building || ''} (${(meta.buildingRooms || []).length} sal)`);
+  }
   for (const [key, label] of Object.entries(labels)) {
     const values = state.criteria[key];
     if (!values.length) continue;
@@ -817,6 +954,19 @@ document.querySelectorAll('input[name="export-format"]').forEach((input) => {
   $(selector).addEventListener('change', saveSettings);
 });
 document.addEventListener('keydown', (event) => {
+  const lightbox = $('#print-lightbox');
+  if (!lightbox.hidden) {
+    if (event.key === 'Escape') {
+      closePrintLightbox();
+      return;
+    }
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      const close = lightbox.querySelector('[data-print-close]');
+      if (close) close.focus();
+    }
+    return;
+  }
   const modal = $('#eksport-modal');
   if (modal.hidden) return;
   if (event.key === 'Escape') {
