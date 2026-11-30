@@ -727,6 +727,9 @@ async function startFetchMode(start) {
 }
 
 function startFetch() {
+  const confirmed = window.confirm(
+    'Pobieranie odświeży dane z USOS i ponownie zbuduje wydruki. Kontynuować?');
+  if (!confirmed) return;
   return startFetchMode(() => window.planerApi.startFetch());
 }
 
