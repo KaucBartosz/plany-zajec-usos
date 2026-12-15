@@ -197,6 +197,7 @@ T = """<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><style>
 </div></body></html>"""
 
 FOOT = """<div class="foot"><span><b>Legenda:</b> S = stacjonarne, N = niestacjonarne;
+bud. 001 = ul. Chodkiewicza, bud. 009 = Staffa 1;
 <span class="sw" style="background:#1d4ed8;margin-left:0"></span>WYK
 <span class="sw" style="background:#15803d"></span>LAB
 <span class="sw" style="background:#c2410c"></span>KON

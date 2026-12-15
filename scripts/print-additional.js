@@ -120,6 +120,9 @@ ${groupMode ? `
 .screen-event.acc-SEM { border-color: #7e22ce; }
 .screen-event.acc-PRZ { border-color: #475569; }
 .screen-event.acc-MIX { border-color: #64748b; }
+.screen-foot { margin-top: 14px; padding-top: 10px; border-top: 2px solid #23303f;
+               font-size: 11.5px; color: #5b6472; }
+.screen-foot b { color: #b02a37; }
 @media print {
   .screen-plan { width: 100%; padding: 20px 22px 14px; }
   .screen-days { margin-top: 12px; }
@@ -266,6 +269,7 @@ function groupDocument() {
         <div class="screen-kicker">${esc(faculty)} &middot; ${esc(semester)} &middot; tydzień ${esc(weekPeriod)}</div>
         <h1>Grupa ${esc(title)} <span>${esc(subtitle)}</span></h1>
         <div class="screen-days">${dayColumns}</div>
+        <div class="screen-foot"><span><b>Legenda budynków:</b> bud. 001 = ul. Chodkiewicza, bud. 009 = Staffa 1</span></div>
       </div>
     </section>` };
   }).filter(Boolean);
