@@ -78,11 +78,11 @@ zostały usunięte — nie ma już `run-all.cmd`, `test.cmd`, `check-changes.cmd
 pliku, `scripts\pipeline.json`, i czyta ją bezpośrednio program.
 Kliknięcie „Rozpocznij pobieranie" w aplikacji
 uruchamia najpierw fazę danych (`fetch.py --only-changed`,
-`fetch_week_pon_pt.py --only-changed`, `parse.py`), a po niej — automatycznie —
+`fetch_week_pon_pt.py --only-changed --html-only`, `parse.py`, `check_conflicts.py --report-only`), a po niej — automatycznie —
 fazę wydruków (plansze sal, PNG, kartki A4, PDF, wydruk grup i `verify.py`).
 Tryb `--only-changed` pobiera strony z USOS, ale zapisuje tylko te, których
 hash się zmienił. Gdy raport `html\week\changes.json` nie pokazuje zmian,
-parsowanie i wydruki są pomijane. Fazę wydruków można uruchomić osobno
+pomijane są wydruki. Parser oraz raport kolizji działają przy każdym pobraniu. Fazę wydruków można uruchomić osobno
 przyciskiem „Ponów wydruki". Znaczniki czasu obu faz trafiają do
 `out\stan.json`, więc pasek statusu pokazuje, kiedy dane były pobrane i czy
 wydruki są aktualne. `fetch.py --check` pozostaje osobnym, tylko raportującym
@@ -242,6 +242,21 @@ kodem 0, jeśli pozostałe plany pobrano poprawnie.
 ---
 
 ## 5. Krok 2 — parsowanie
+
+Przed pierwszym parsowaniem pobierz oba zestawy przez `python scripts/fetch.py` oraz
+`python scripts/fetch_week_pon_pt.py --html-only`. Parser odtwarza wszystkie trzy
+pliki planów i wymaga wspólnego tygodnia SJ i NJ. Pole `date` wynika z tytułu
+tygodnia i dnia tygodnia. Dla semestru pozostaje puste.
+
+Linki szczegółów dają `room_id`, `building`, `teacher_ids` i `class_id`.
+Numer sali jest w `room_name`, pełny opis w `room`. Budynek pochodzi z `bud_kod`
+lub jawnego dopisku. Sala 303 w 009 pozostaje w planie, ale poza listą
+`BUILDING_ROOMS` stosowaną do plansz. W pusty weekend poprzednie wydruki
+grup trafiają do `out/archiwum/`.
+
+`out/kolizje.json` zawiera potencjalne konflikty. Porównuj osobno tydzień
+i semestr. Sam numer grupy na dwóch przedmiotach nie identyfikuje studentów.
+
 
 ```powershell
 python scripts\parse.py
@@ -445,7 +460,7 @@ pobierać HTML od nowa, o ile dane się nie zmieniły).
 1. Odwiedź strony wydziału (pkt 4.2), wypisz nowe `grupa_kod` i `cdyd_kod`.
 2. Zaktualizuj `scripts/groups.py` (klucze `key` = nazwy plików HTML).
 3. `python scripts\fetch.py` → sprawdź, czy wszystkie 23 pliki przeszły walidację.
-4. `python scripts\parse.py` → sprawdź liczby zajęć na grupę.
+4. `python scripts\fetch_week_pon_pt.py --html-only`, potem `python scripts\parse.py` → sprawdź liczby zajęć na grupę.
 5. `python scripts\build_rooms.py` → sprawdź listę sal i „wpisy bez sali”.
 6. Jeśli pojawiły się nowe bardzo gęste sale weekendowe — dopisz je do
    `ULTRA_ROOMS` i `NO_FOOT_ROOMS`.

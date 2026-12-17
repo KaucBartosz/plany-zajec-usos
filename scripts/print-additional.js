@@ -183,7 +183,7 @@ function groupDocument() {
     if (!rows.length) return null;
     const consolidated = new Map();
     for (const row of rows) {
-      const signature = JSON.stringify([row.day, row.start, row.end, row.course]);
+      const signature = JSON.stringify([row.day, row.start, row.end, row.course, row.class_id || row.code, row.type, row.note]);
       if (!consolidated.has(signature)) {
         consolidated.set(signature, { ...row, locations: new Map(), teachers: new Set() });
       }
@@ -274,7 +274,7 @@ function groupDocument() {
     </section>` };
   }).filter(Boolean);
 
-  if (!groups.length) throw new Error('Nie znaleziono grup z zajęciami w sobotę lub niedzielę.');
+
   return { html: htmlDocument(groups.map((group) => group.html).join(''), true), count: groups.length, groups };
 }
 
@@ -292,6 +292,19 @@ async function main() {
   const output = path.join(printDir, mode === 'rooms'
     ? `sale-pon-pt-bud-${building}.pdf`
     : `grupy-weekend-bud-${building}.pdf`);
+  if (mode === 'groups' && !result.count) {
+    const archive = path.join(out, 'archiwum', 'grupy-weekend-' + Date.now());
+    const previous = [output, ...fs.readdirSync(pngDir)
+      .filter((name) => /^[NS]-.+\.png$/i.test(name))
+      .map((name) => path.join(pngDir, name))].filter((file) => fs.existsSync(file));
+    if (previous.length) {
+      fs.mkdirSync(archive, { recursive: true });
+      for (const file of previous) fs.renameSync(file, path.join(archive, path.basename(file)));
+      console.log('Poprzednie wydruki przeniesiono do ' + archive);
+    }
+    console.log('Brak zajęć weekendowych do wydruku.');
+    return;
+  }
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({

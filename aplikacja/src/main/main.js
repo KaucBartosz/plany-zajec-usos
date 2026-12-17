@@ -134,17 +134,9 @@ function runStep(sender, phase, index) {
     return;
   }
   const step = phase.steps[index];
-  if (phase.id === 'data' && step.script === 'parse.py' && !fetchChanges().length) {
-    sender.send('fetch:progress', {
-      type: 'log', text: 'Brak nowych danych — pomijam parsowanie.', label: phase.label,
-    });
-    completedSteps++;
-    runStep(sender, phase, index + 1);
-    return;
-  }
   sender.send('fetch:progress', {
     type: 'step', label: step.label,
-    current: completedSteps + index + 1, total: totalSteps,
+    current: completedSteps + 1, total: totalSteps,
   });
   const child = spawn(bundled(step.exe || 'python'),
     [path.join(DATA_ROOT, 'scripts', step.script), ...(step.args || [])],

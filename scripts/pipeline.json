@@ -5,8 +5,9 @@
       "label": "Pobieranie danych",
       "steps": [
         { "label": "Plany semestralne i tydzień (USOS)", "script": "fetch.py", "exe": "python", "args": ["--only-changed"] },
-        { "label": "Bieżący tydzień Pon–Pt", "script": "fetch_week_pon_pt.py", "exe": "python", "args": ["--only-changed"] },
-        { "label": "Parsowanie danych", "script": "parse.py", "exe": "python", "args": [] }
+        { "label": "Bieżący tydzień Pon–Pt", "script": "fetch_week_pon_pt.py", "exe": "python", "args": ["--only-changed", "--html-only"] },
+        { "label": "Parsowanie danych", "script": "parse.py", "exe": "python", "args": [] },
+        { "label": "Raport kolizji", "script": "check_conflicts.py", "exe": "python", "args": ["--report-only"] }
       ]
     },
     {

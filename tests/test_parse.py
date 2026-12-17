@@ -6,6 +6,8 @@ import glob
 import os
 import sys
 import unittest
+import tempfile
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
@@ -14,6 +16,7 @@ from parse import clean, parse  # noqa: E402
 FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures')
 ROW_KEYS = {
     'day', 'start', 'end', 'course', 'code', 'type', 'group',
+    'room_name', 'building', 'room_id', 'teacher_ids', 'class_id', 'date',
     'room', 'teacher', 'event', 'note', 'typ_full', 'info',
 }
 
@@ -57,6 +60,23 @@ class ParseFixtureTests(unittest.TestCase):
     def test_parity_icons(self):
         self.assertEqual(self.result['rows'][0]['note'], 'niep.')
         self.assertEqual(self.result['rows'][2]['note'], 'parz.')
+
+    def test_detail_links_resolve_room_and_week_date(self):
+        html = """<title>Plan 2026-12-14 - 2026-12-20</title><h4>Środa</h4>
+        <timetable-entry><div slot="info">SEM, gr. 9 (205)</div>
+        <span slot="dialog-info"><a href="?zaj_cyk_id=17">Seminarium</a></span>
+        <div slot="dialog-person"><a href="?os_id=123">A</a>, <a href="?os_id=456">B</a></div>
+        <span slot="dialog-place"><a href="?sala_id=81">Sala 205</a>
+        <a href="?x=1&amp;bud_kod=009">Staffa</a></span></timetable-entry>"""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'week.html'
+            path.write_text(html, encoding='utf8')
+            row = parse(path)['rows'][0]
+        self.assertEqual(row['date'], '2026-12-16')
+        self.assertEqual(row['room'], '205, bud. 009')
+        self.assertEqual(row['room_id'], '81')
+        self.assertEqual(row['class_id'], '17')
+        self.assertEqual(row['teacher_ids'], ['123', '456'])
 
     def test_en_dash_in_time(self):
         row = self.result['rows'][2]

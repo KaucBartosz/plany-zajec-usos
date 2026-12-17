@@ -4,7 +4,9 @@ Czyta surowy HTML planu (server-rendered, bez JS) i zapisuje jedną płaską
 tabelę zajęć: dzień, godziny, przedmiot, typ, grupa, sala, prowadzący, uwagi.
 Warianty niestacjonarne z html/week/ zapisuje osobno z datami konkretnego tygodnia.
 """
+import datetime
 import json
+from urllib.parse import parse_qs, urlsplit
 import os
 import re
 import sys
@@ -44,8 +46,13 @@ class Parser(HTMLParser):
         elif tag == 'timetable-entry':
             self.entry = {
                 'day': self.day, 'name': a.get('name', ''), 'code': a.get('name-id', ''),
-                'icons': [], 'slots': {},
+                'links': {}, 'icons': [], 'slots': {},
             }
+        elif tag == 'a' and self.entry is not None and self.slot:
+            params = parse_qs(urlsplit(a.get('href') or '').query)
+            for key in ('bud_kod', 'sala_id', 'os_id', 'zaj_cyk_id'):
+                if key in params:
+                    self.entry['links'].setdefault(key, []).extend(params[key])
         elif tag == 'usos-icon' and self.entry is not None:
             self.entry['icons'].append(a.get('icon-url', ''))
         elif tag in ('div', 'span') and self.entry is not None and 'slot' in a:
@@ -81,10 +88,24 @@ def clean(s):
     return re.sub(r'\s+', ' ', s.replace('\xa0', ' ')).strip()
 
 
+DAYS = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela']
+
+
+def week_dates(title):
+    match = re.search(r'(\d{4}-\d\d-\d\d)\s*[-–—]\s*(\d{4}-\d\d-\d\d)', title)
+    if not match:
+        return {}
+    start, end = map(datetime.date.fromisoformat, match.groups())
+    if start.weekday() or (end - start).days != 6:
+        raise ValueError(f'Niepoprawny zakres tygodnia: {title}')
+    return {day: (start + datetime.timedelta(days=i)).isoformat() for i, day in enumerate(DAYS)}
+
+
 def parse(path):
     p = Parser()
     with open(path, encoding='utf-8', errors='replace') as f:
         p.feed(f.read())
+    dates = week_dates(p.title)
     rows = []
     for e in p.results:
         info = clean(e['slots'].get('info', ''))
@@ -112,7 +133,12 @@ def parse(path):
                     break
                 if depth == 0:
                     start_paren = -1
-        room = clean(room)
+        links = e['links']
+        room_name, _, suffix = clean(room).partition(', bud. ')
+        building = links.get('bud_kod', [suffix])[0]
+        if suffix and suffix != building:
+            raise ValueError(f'{path}: sprzeczne budynki {suffix} i {building} dla {room_name}')
+        room = f'{room_name}, bud. {building}' if room_name and building else room_name
         mp = re.search(r'(\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2})', event)
         start, end = (mp.group(1), mp.group(2)) if mp else ('', '')
         icon = ''
@@ -127,6 +153,11 @@ def parse(path):
             'day': e['day'], 'start': start, 'end': end,
             'course': e['name'], 'code': e['code'],
             'type': tshort, 'group': grp, 'room': room,
+            'room_name': room_name, 'building': building,
+            'room_id': links.get('sala_id', [''])[0],
+            'class_id': links.get('zaj_cyk_id', [''])[0],
+            'teacher_ids': list(dict.fromkeys(links.get('os_id', []))),
+            'date': dates.get(e['day'], ''),
             'teacher': person.rstrip(' ,'),
             'event': event, 'note': icon, 'typ_full': typ, 'info': info,
         })
@@ -166,6 +197,21 @@ def main():
         week_total += len(d['rows'])
         print(f"{g['key']:<22} {len(d['rows']):>4} zajęć w aktualnym tygodniu")
 
+    # Odtwórz również tydzień SJ z lokalnych HTML po zmianie parsera.
+    sj = {}
+    for g in GROUPS:
+        if g['folder'] != 'stacjonarne':
+            continue
+        path = os.path.join(WEEKDIR, 'pon-pt', g['key'] + '.html')
+        d = parse(path)
+        d.update(label=g['label'], folder=g['folder'])
+        d['rows'] = [r for r in d['rows'] if r['day'] in DAYS[:5]]
+        sj[g['key']] = d
+    weeks = [week_dates(d['title']).get(DAYS[0]) for d in [*week_data.values(), *sj.values()]]
+    if None in weeks or len(set(weeks)) != 1:
+        raise ValueError('Niespójne daty tygodnia SJ/NJ. Pobierz ponownie oba plany.')
+    with open(os.path.join(WEEKDIR, 'plan-pon-pt.json'), 'w', encoding='utf-8') as f:
+        json.dump(sj, f, ensure_ascii=False, indent=1)
     with open(OUT, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
     with open(WEEK_OUT, 'w', encoding='utf-8') as f:

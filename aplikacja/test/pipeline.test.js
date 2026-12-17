@@ -17,7 +17,7 @@ test('przebieg ma dwie fazy: dane i wydruki', () => {
 });
 
 test('faza danych pobiera i parsuje, faza wydruków buduje PDF', () => {
-  assert.equal(pipeline.phases[0].steps.length, 3);
+  assert.equal(pipeline.phases[0].steps.length, 4);
   assert.equal(pipeline.phases[1].steps.length, 9);
   const weekend = pipeline.phases[1].steps.find((step) => step.script === 'print-additional.js');
   assert.deepEqual(weekend.args, ['groups']);

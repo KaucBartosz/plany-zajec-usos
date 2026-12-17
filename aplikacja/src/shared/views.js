@@ -164,6 +164,7 @@
     for (const entry of entries || []) {
       const signature = JSON.stringify([
         entry.day || '', entry.start || '', entry.end || '', entry.course || '',
+        entry.date || '', entry.class_id || entry.code || '', entry.type || '', entry.note || '',
       ]);
       if (!consolidated.has(signature)) {
         consolidated.set(signature, {

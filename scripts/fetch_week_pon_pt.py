@@ -30,6 +30,7 @@ def main():
     ap = argparse.ArgumentParser(description='Pobierz plany stacjonarnych na bieżący tydzień')
     ap.add_argument('--only-changed', action='store_true',
                     help='zapisz tylko pliki, których hash się zmienił')
+    ap.add_argument('--html-only', action='store_true', help='JSON zbuduje wspólny parser')
     args = ap.parse_args()
     only_changed = args.only_changed
 
@@ -69,7 +70,7 @@ def main():
         if old is None and os.path.exists(path):
             with open(path, encoding='utf-8', errors='replace') as f:
                 old = sha(normalize(f.read()))
-        same = old == digest
+        same = old == digest and os.path.isfile(path)
         if not same:
             changed.append({
                 'key': group['key'], 'previous_sha256': old, 'sha256': digest,
@@ -85,6 +86,9 @@ def main():
             }
             any_changed = True
 
+        if args.html_only:
+            print(f'{prefix} HTML OK', flush=True)
+            continue
         parsed = parse(path)
         rows = [row for row in parsed['rows'] if row['day'] in DAYS]
         parsed['rows'] = rows
@@ -100,18 +104,21 @@ def main():
         'changed': changed,
         'failed': failed,
     })
-    if only_changed and not any_changed:
+    if failed:
+        keys = ", ".join(item['key'] for item in failed)
+        print(f'BŁĘDY: {len(failed)} — {keys}', flush=True)
+        return 1
+    if args.html_only:
+        save_json(MANIFEST, manifest)
+        return 0
+    if only_changed and not any_changed and os.path.isfile(PLAN_OUT):
         print('\nBrak nowych danych — plan-pon-pt.json bez zmian.', flush=True)
-        return 1 if failed else 0
+        return 0
 
     save_json(PLAN_OUT, data)
     manifest = {g['key']: manifest[g['key']] for g in targets if g['key'] in manifest}
     save_json(MANIFEST, manifest)
     print(f'\nGotowe: {PLAN_OUT} — {total} zajęć dla {len(data)} grup (Pon–Pt).', flush=True)
-    if failed:
-        keys = ", ".join(item['key'] for item in failed)
-        print(f'BŁĘDY: {len(failed)} — {keys}', flush=True)
-        return 1
     return 0
 
 

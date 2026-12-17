@@ -6,7 +6,7 @@ Reguły, żeby nie zgłaszać fałszywych alarmów:
 - 'inne' / terminy niestandardowe = data nieznana — wpis pomijany,
 - plan semestralny nie zawiera dat zjazdów, więc weekendy sprawdza się
   w html/week/plan.json (konkretny tydzień),
-- ten sam kod przedmiotu w kilku planach grup to jedne zajęcia, nie kolizja,
+- kopie tego samego spotkania w różnych planach nie są kolizją,
 - brak godziny w USOS = wpis pomijany (nie wymyślamy danych).
 
 Uruchomienie: python scripts/check_conflicts.py
@@ -21,6 +21,7 @@ from collections import defaultdict
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLAN = os.path.join(ROOT, 'plan.json')
 WEEK_PLAN = os.path.join(ROOT, 'html', 'week', 'plan.json')
+SJ_WEEK_PLAN = os.path.join(ROOT, 'html', 'week', 'plan-pon-pt.json')
 OUT = os.path.join(ROOT, 'out', 'kolizje.json')
 WEEKEND = ('Sobota', 'Niedziela')
 
@@ -50,10 +51,10 @@ def week_signature(row):
     event = str(row.get('event') or '')
     if 'inne' in note or 'niestandardowa' in event:
         return 'unknown'
-    if 'parz' in note:
-        return 'even'
     if 'niep' in note:
         return 'odd'
+    if 'parz' in note:
+        return 'even'
     return 'all'
 
 
@@ -70,10 +71,11 @@ def teachers_of(row):
             if name and name != '—']
 
 
-def room_map_from(plan):
+def room_map_from(*plans):
     """Sala '102' bez budynku dostaje go tylko przy jednoznacznym dopasowaniu."""
     candidates = defaultdict(set)
-    for group in (plan or {}).values():
+    groups = (group for plan in plans for group in (plan or {}).values())
+    for group in groups:
         for row in group.get('rows', []):
             match = re.fullmatch(r'(.+?),\s*bud\.\s*(\d+)', norm(row.get('room')))
             if match:
@@ -104,22 +106,31 @@ def find_conflicts(plan, source='semester', room_map=None):
             places = []
             room = norm(row.get('room'))
             if room:
-                places.append(('sala', room_map.get(room, room)))
-            places.extend(('prowadzący', name) for name in teachers_of(row))
+                places.append(('sala', room_map.get(room, room), row.get('room_id', '')))
+            teachers = teachers_of(row)
+            ids = row.get('teacher_ids') or []
+            if len(ids) == len(teachers):
+                places.extend(('prowadzący', name, uid) for name, uid in zip(teachers, ids))
+            else:
+                places.extend(('prowadzący', name, '') for name in teachers)
             number = norm(row.get('group'))
             if number:
-                places.append(('grupa', f'{group_key} / {number}'))
-            for kind, place in places:
-                buckets[(kind, place, row.get('day') or '')].append({
+                places.append(('grupa', f'{group_key} / {number}', ''))
+            # Identyfikator zajęć z USOS jest wspólny dla kilku grup.
+            meeting = (row.get('class_id') or row.get('code') or row.get('course'),
+                       row.get('type'), number, start, end, room_map.get(room, room),
+                       tuple(sorted(ids or teachers)), row.get("room_id"))
+            for kind, place, uid in places:
+                buckets[(kind, place, row.get('day') or '', row.get('date', ''))].append({
                     'kind': kind, 'place': place, 'day': row.get('day') or '',
-                    'start': start, 'end': end, 'ident': ident,
+                    'start': start, 'end': end, 'ident': ident, 'meeting': meeting, 'uid': uid,
                     'course': norm(row.get('course')), 'code': norm(row.get('code')),
                     'group_key': group_key, 'group': number,
                     'week': week_signature(row), 'source': source,
                 })
 
     conflicts, seen = [], set()
-    for (kind, place, day), items in buckets.items():
+    for (kind, place, day, date), items in buckets.items():
         items.sort(key=lambda item: (item['start'], item['end']))
         for i, first in enumerate(items):
             for second in items[i + 1:]:
@@ -127,19 +138,20 @@ def find_conflicts(plan, source='semester', room_map=None):
                     break
                 if first['ident'] == second['ident']:
                     continue
-                # ten sam kod w kilku planach grup to jedne zajęcia, nie kolizja
-                if first['code'] and first['code'] == second['code']:
+                if first['uid'] and second['uid'] and first['uid'] != second['uid']:
+                    continue
+                if first['meeting'] == second['meeting']:
                     continue
                 if not same_week_context(first, second):
                     continue
-                signature = (kind, place, day, source, first['start'], second['start'],
-                             first['code'], second['code'])
+                signature = (kind, place, day, date, source,
+                             frozenset((first['meeting'], second['meeting'])))
                 if signature in seen:
                     continue
                 seen.add(signature)
                 conflicts.append({
-                    'kind': kind, 'place': place, 'day': day, 'source': source,
-                    'start': first['start'], 'end': min(first['end'], second['end']),
+                    'kind': kind, 'place': place, 'day': day, 'date': date, 'source': source,
+                    'start': max(first['start'], second['start']), 'end': min(first['end'], second['end']),
                     'a': {k: first[k] for k in ('course', 'code', 'group_key', 'group', 'start', 'end')},
                     'b': {k: second[k] for k in ('course', 'code', 'group_key', 'group', 'start', 'end')},
                 })
@@ -154,11 +166,11 @@ def clock(minutes_value):
 def format_report(conflicts, skipped=0):
     if not conflicts:
         return 'Kolizji nie znaleziono.'
-    lines = [f'Znaleziono {len(conflicts)} kolizji:']
+    lines = [f'Potencjalne kolizje: {len(conflicts)}. Numery grup różnych przedmiotów nie potwierdzają wspólnej listy studentów.']
     for c in conflicts:
         a, b = c['a'], c['b']
         source = 'bieżący tydzień' if c.get('source') == 'week' else 'semestr'
-        lines.append(f"[{source}] {c['kind']} {c['place']} — {c['day']} "
+        lines.append(f"[{source}] {c['kind']} {c['place']} — {c['date'] or c['day']} "
                      f"{clock(c['start'])}–{clock(c['end'])}")
         for item in (a, b):
             label = f"{item['code']} {item['course']}".strip()
@@ -178,20 +190,23 @@ def main():
         return 2
     with open(PLAN, encoding='utf-8') as f:
         plan = json.load(f)
-    room_map = room_map_from(plan)
+    week_plan = {}
+    for path in (WEEK_PLAN, SJ_WEEK_PLAN):
+        with open(path, encoding='utf-8') as f:
+            part = json.load(f)
+        if week_plan.keys() & part.keys():
+            raise ValueError(f'Powtórzone plany tygodniowe: {path}')
+        week_plan.update(part)
+    room_map = room_map_from(plan, week_plan)
     conflicts, skipped = find_conflicts(plan, 'semester', room_map)
-    week_conflicts, week_skipped = [], 0
-    if os.path.exists(WEEK_PLAN):
-        with open(WEEK_PLAN, encoding='utf-8') as f:
-            week_plan = json.load(f)
-        week_conflicts, week_skipped = find_conflicts(week_plan, 'week', room_map)
-    conflicts += week_conflicts
+    weekly, week_skipped = find_conflicts(week_plan, 'week', room_map)
+    conflicts += weekly
     print(format_report(conflicts, skipped + week_skipped))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w', encoding='utf-8') as f:
         json.dump(conflicts, f, ensure_ascii=False, indent=1)
     print(f'Raport JSON: {OUT}')
-    return 1 if conflicts else 0
+    return 1 if conflicts and '--report-only' not in sys.argv else 0
 
 
 if __name__ == '__main__':

@@ -141,6 +141,25 @@ class WeekPonPtOnlyChangedTests(unittest.TestCase):
         for path in (html, week_fetch.PLAN_OUT):
             self.assertEqual(os.path.getmtime(path), 1)
 
+    def test_missing_html_is_restored_even_when_digest_matches(self):
+        self.assertEqual(self.run_fetch(), 0)
+        path = os.path.join(week_fetch.OUTDIR, 'SJ-I.html')
+        os.remove(path)
+        self.assertEqual(self.run_fetch(), 0)
+        self.assertTrue(os.path.isfile(path))
+
+    def test_failure_does_not_replace_complete_plan(self):
+        self.assertEqual(self.run_fetch(), 0)
+        os.utime(week_fetch.PLAN_OUT, (1, 1))
+        week_fetch.GROUPS = [GROUPS[0], dict(GROUPS[0], key='SJ-II', grupa='SJ-Ps-23')]
+        def download(opener, url):
+            if 'SJ-Ps-23' in url:
+                raise RuntimeError('offline')
+            return page('nowa strona')
+        week_fetch.download = download
+        self.assertEqual(self.run_fetch(), 1)
+        self.assertEqual(os.path.getmtime(week_fetch.PLAN_OUT), 1)
+
     def test_changed_page_rewrites_plan(self):
         self.run_fetch()
         html = os.path.join(week_fetch.OUTDIR, 'SJ-I.html')

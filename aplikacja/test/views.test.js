@@ -180,3 +180,10 @@ test('sala bez budynku łączy się z jednoznacznym wariantem z budynkiem', () =
   assert.equal(rooms[0].days[0].entries.length, 1);
   assert.equal(rooms[0].days[0].entries[0].room, '302, bud. 009');
 });
+
+test('zbieżna nazwa i godzina nie łączą różnych zajęć USOS', () => {
+  const [group] = views.groupEntriesByGroup([
+    entry({ class_id: '1' }), entry({ class_id: '2' }),
+  ]);
+  assert.equal(group.days[0].rows.flat().length, 2);
+});

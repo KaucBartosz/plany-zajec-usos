@@ -157,7 +157,7 @@ def main():
         if old is None and os.path.exists(path):
             with open(path, encoding='utf-8', errors='replace') as f:
                 old = sha(normalize(f.read()))
-        same = (old == digest)
+        same = old == digest and os.path.isfile(path)
 
         if args.check:
             print(f'{label} {"bez zmian" if same else "ZMIANA" if old else "NOWY"}')
@@ -199,7 +199,7 @@ def main():
         if old is None and os.path.exists(path):
             with open(path, encoding='utf-8', errors='replace') as f:
                 old = sha(normalize(f.read()))
-        same = old == digest
+        same = old == digest and os.path.isfile(path)
 
         if args.check:
             status = 'bez zmian' if same else 'ZMIANA' if old else 'ustawiono punkt odniesienia'

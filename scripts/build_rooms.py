@@ -69,6 +69,8 @@ for key, v in data.items():
             if not room:
                 skipped += 1
             continue
+        if room.split(', bud. ')[0] not in config.BUILDING_ROOMS:
+            continue
         rooms.setdefault(room, []).append(dict(r, tag=short_tag(key)))
 
 

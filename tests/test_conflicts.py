@@ -52,6 +52,7 @@ class ConflictTests(unittest.TestCase):
         ))
         self.assertEqual([c['kind'] for c in found], ['sala'])
         self.assertEqual(found[0]['place'], '301, bud. 009')
+        self.assertEqual(found[0]['start'], 660)
         self.assertEqual(found[0]['end'], 720)
 
     def test_back_to_back_is_not_a_conflict(self):
@@ -67,6 +68,13 @@ class ConflictTests(unittest.TestCase):
         ))
         self.assertEqual([c['kind'] for c in found], ['prowadzący'])
         self.assertEqual(found[0]['place'], 'Jan Kowalski')
+
+    def test_same_name_different_usos_ids(self):
+        found, _ = find_conflicts(plan(
+            row(code='A', teacher_ids=['17']),
+            row(code='B', group='2', room='102, bud. 009', teacher_ids=['18']),
+        ))
+        self.assertFalse(found)
 
     def test_teacher_split_by_comma(self):
         found, _ = find_conflicts(plan(
@@ -131,9 +139,17 @@ class ConflictTests(unittest.TestCase):
         week_found, _ = find_conflicts(data, source='week')
         self.assertIn('sala', [c['kind'] for c in week_found])
 
+    def test_parallel_groups_same_code_can_collide(self):
+        found, _ = find_conflicts(plan(row(group='1'), row(group='2', teacher='Anna')))
+        self.assertEqual([x['kind'] for x in found], ['sala'])
+
+    def test_different_dates_do_not_collide(self):
+        found, _ = find_conflicts(plan(row(date='2026-12-14'), row(date='2026-12-21', code='B')), 'week')
+        self.assertFalse(found)
+
     def test_same_code_in_two_group_plans_is_not_a_conflict(self):
         data = plan(row(code='SAME'), group_key='SJ-I')
-        data['SJ-II'] = {'rows': [row(code='SAME', group='2', teacher='Anna Nowak')]}
+        data['SJ-II'] = {'rows': [row(code='SAME')]}
         found, _ = find_conflicts(data)
         self.assertEqual(found, [])
 
