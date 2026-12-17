@@ -69,3 +69,10 @@ body { display: flex; flex-direction: column; }
 }
 
 .room-confirm { border-left: 4px solid #15795c; padding: 10px 14px; color: #07593f; background: #e3f5ed; }
+
+@media print {
+  #room-form, .room-toolbar, .room-note, #room-dialog, .room-key { display: none !important; }
+  .staffa { max-width: none; padding: 0; }
+  #page-rooms { overflow: visible; }
+  .room-row, .room-busy { break-inside: avoid; }
+}
