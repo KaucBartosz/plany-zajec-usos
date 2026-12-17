@@ -103,11 +103,16 @@ html, body { background: #fff; color: #1a1d23; font-family: "Segoe UI", Arial, s
 
 /* --- wydruk z aplikacji (eksport PDF) ------------------------------------ */
 @page { size: A4 landscape; margin: 10mm; }
-.section { break-before: page; }
-.section:first-child { break-before: auto; }
-.pdf-page { break-after: page; }
+.pdf-page {
+  width: 1047px;
+  height: 718px;
+  overflow: hidden;
+  background: #fff;
+  break-after: page;
+}
 .pdf-page:last-child { break-after: auto; }
 .pdf-page .section { break-before: auto; }
+.pdf-page .screen-plan { width: 100%; }
 
 @media print {
   .screen-days { margin-top: 12px; }

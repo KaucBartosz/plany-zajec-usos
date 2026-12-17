@@ -72,6 +72,17 @@ test('eksport grup pokazuje częstotliwość, uwagi i info według etykiet', () 
   assert.ok(html.includes('WYK, gr. 1 (301, bud. 009)'));
 });
 
+test('eksport zawsze układa sekcje na kartkach A4', () => {
+  const html = buildHtml({
+    visible,
+    sections: [
+      { title: 'Sala 301', days: [] },
+      { title: 'Sala 302', days: [] },
+    ],
+  }, '');
+  assert.equal((html.match(/class="pdf-page"/g) || []).length, 2);
+});
+
 test('zwykły (niescalony) wpis nadal działa', () => {
   const html = buildHtml({
     visible,

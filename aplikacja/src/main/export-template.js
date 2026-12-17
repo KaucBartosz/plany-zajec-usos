@@ -130,10 +130,11 @@ function buildHtml(payload, css) {
   const kicker = payload.kicker || '';
   const visible = payload.visible || [];
   const groupMode = payload.view === 'groups';
-  const body = payload.groups
-    ? payload.groups.map((group) => `<div class="pdf-page">${
-      group.map((section) => sectionHtml(section, kicker, visible, groupMode)).join('')}</div>`).join('')
-    : (payload.sections || []).map((section) => sectionHtml(section, kicker, visible, groupMode)).join('');
+  const pages = payload.groups
+    ? payload.groups
+    : (payload.sections || []).map((section) => [section]);
+  const body = pages.map((group) => `<div class="pdf-page">${
+    group.map((section) => sectionHtml(section, kicker, visible, groupMode)).join('')}</div>`).join('');
   return `<!doctype html><html lang="pl"><head><meta charset="utf-8">
     <style>${css || ''}</style></head><body>${body}</body></html>`;
 }
