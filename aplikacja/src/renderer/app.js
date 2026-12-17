@@ -53,7 +53,6 @@ function saveSettings() {
       visible: [...state.visible],
       openSections: [...state.openSections],
       exportFormat: format ? format.value : 'pdf',
-      onePdf: $('#export-single-pdf').checked,
       pack: $('#export-pack').checked,
     }));
   } catch {
@@ -89,7 +88,6 @@ function applySettings() {
   const format = ['pdf', 'png', 'both'].includes(saved.exportFormat) ? saved.exportFormat : 'pdf';
   const formatRadio = document.querySelector(`input[name="export-format"][value="${format}"]`);
   if (formatRadio) formatRadio.checked = true;
-  $('#export-single-pdf').checked = saved.onePdf !== false;
   $('#export-pack').checked = Boolean(saved.pack);
   syncPdfOptions();
 }
@@ -862,9 +860,7 @@ function closeExportModal() {
 
 function syncPdfOptions() {
   const format = document.querySelector('input[name="export-format"]:checked').value;
-  const disabled = format === 'png';
-  $('#export-single-pdf').disabled = disabled;
-  $('#export-pack').disabled = disabled;
+  $('#export-pack').disabled = format === 'png';
 }
 
 async function confirmExport() {
@@ -884,19 +880,25 @@ async function confirmExport() {
       ...state.exportPayload,
       sections: selected,
       formats: format === 'both' ? ['pdf', 'png'] : [format],
-      onePdf: $('#export-single-pdf').checked,
       pack: $('#export-pack').checked,
     });
+    if (result.cancelled) {
+      $('#eksport-status').textContent = 'Anulowano wybór miejsca zapisu.';
+      return;
+    }
     if (!result.ok) throw new Error(result.error || 'Eksport nie udał się.');
     const status = $('#eksport-status');
     status.textContent = '';
     const info = document.createElement('span');
-    info.textContent = `Zapisano ${result.pdfs.length} PDF i ${result.pngs.length} PNG w ${result.dir}`;
-    const open = document.createElement('button');
-    open.type = 'button';
-    open.textContent = 'Otwórz folder';
-    open.addEventListener('click', () => window.planerApi.openExportDir());
-    status.append(info, open);
+    const pdf = result.pdfs && result.pdfs[0];
+    info.textContent = pdf
+      ? `Zapisano PDF: ${pdf}`
+      : `Zapisano ${result.pngs.length} PNG w ${result.dir}`;
+    const reveal = document.createElement('button');
+    reveal.type = 'button';
+    reveal.textContent = 'Pokaż plik';
+    reveal.addEventListener('click', () => window.planerApi.revealExport(pdf || result.pngs[0]));
+    status.append(info, reveal);
   } catch (error) {
     $('#eksport-status').textContent = `Błąd eksportu: ${error.message}`;
   } finally {
@@ -919,9 +921,7 @@ document.querySelectorAll('input[name="export-format"]').forEach((input) => {
     saveSettings();
   });
 });
-['#export-single-pdf', '#export-pack'].forEach((selector) => {
-  $(selector).addEventListener('change', saveSettings);
-});
+$('#export-pack').addEventListener('change', saveSettings);
 document.addEventListener('keydown', (event) => {
   const lightbox = $('#print-lightbox');
   if (!lightbox.hidden) {
@@ -986,3 +986,21 @@ $('#druk-weekend').addEventListener('click',
   (event) => printPlan('groups', event.currentTarget));
 $('#druk-sale').addEventListener('click',
   (event) => printPlan('rooms', event.currentTarget));
+
+async function printCurrentView(button) {
+  button.disabled = true;
+  const status = $('#druk-status');
+  status.textContent = 'Otwieranie okna drukowania…';
+  status.title = '';
+  try {
+    const result = await window.planerApi.printCurrent();
+    status.textContent = result.ok ? 'Wysłano do druku.' : 'Drukowanie anulowane.';
+  } catch (error) {
+    status.textContent = `Błąd drukowania: ${error.message}`;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$('#druk-widok').addEventListener('click',
+  (event) => printCurrentView(event.currentTarget));
