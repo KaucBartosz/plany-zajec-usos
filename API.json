@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "version": "2026.11.24-12",
-  "publishedAt": "2026-12-15T08:12:27.225Z",
+  "version": "2026.11.24-13",
+  "publishedAt": "2026-12-17T12:22:05.609Z",
   "minRuntime": {
     "python": "3.10",
     "node": "18",
     "electron": "37"
   },
-  "base": "https://raw.githubusercontent.com/KaucBartosz/plany-zajec-usos/v2026.11.24-12/",
+  "base": "https://raw.githubusercontent.com/KaucBartosz/plany-zajec-usos/v2026.11.24-13/",
   "files": [
     {
       "path": "aplikacja/package.json",
@@ -23,38 +23,38 @@
     },
     {
       "path": "aplikacja/README.md",
-      "sha256": "a909a393e3da566e3c174f93aa0ccd62f7c8b4ea96a092dbe1b8935cfa3cacdf",
-      "bytes": 6416,
+      "sha256": "777404de043e32a8f92e1943819b0511db77c807f6274e96fa3a79854027d0f6",
+      "bytes": 6057,
       "mode": "managed"
     },
     {
       "path": "aplikacja/src/main/app-version.json",
-      "sha256": "4f651b66859460eb70dea54668a3faf0b59e29d59d911dd06bbec2e681a80271",
+      "sha256": "26a4f31999ebd121ae11220329bb84d9f142784d6cc5de7e7cca09144389b2e3",
       "bytes": 33,
       "mode": "managed"
     },
     {
       "path": "aplikacja/src/main/export-template.js",
-      "sha256": "926cc0747efef82b36228c752c18a007a369240fd8ed0bcba631605928c5b9d9",
-      "bytes": 7508,
+      "sha256": "42085d2c1d3824fba03cc6b3100d0f616b7f66d8244f4e0a9851c3fa9ed1140b",
+      "bytes": 7481,
       "mode": "managed"
     },
     {
       "path": "aplikacja/src/main/export.js",
-      "sha256": "0aea3bb72115e012c5db1f66673e233bf1e78d5725fb2c4f7241ca99c533b836",
-      "bytes": 5173,
+      "sha256": "514d5eec5acf17f94887a92a183e5705375c5a1cb2f1c1887427609efb76d4e9",
+      "bytes": 6216,
       "mode": "managed"
     },
     {
       "path": "aplikacja/src/main/main.js",
-      "sha256": "31c2d821340f878c612a7cc99486acfe27d3828946867c7308879551f2a33da2",
-      "bytes": 10379,
+      "sha256": "4da88908042d40bc269fbc735ad140f729238b007e3fd263faa3336c1946ae56",
+      "bytes": 14117,
       "mode": "managed"
     },
     {
       "path": "aplikacja/src/main/preload.js",
-      "sha256": "c2929f4660785ea467bc2f1674d6cc4c79dafe2e58d07a8c99db5368d867954b",
-      "bytes": 979,
+      "sha256": "51a03e5691434e6556e692728368341573d0ab6bb1f6bfa725ae265aa5335db6",
+      "bytes": 1425,
       "mode": "managed"
     },
     {
@@ -64,9 +64,15 @@
       "mode": "managed"
     },
     {
+      "path": "aplikacja/src/main/print-current.js",
+      "sha256": "a24b096350a940068e6218399dbcb3b13703234be0dc84c06bbbbeca13c15d69",
+      "bytes": 1717,
+      "mode": "managed"
+    },
+    {
       "path": "aplikacja/src/main/print-files.js",
-      "sha256": "093f1f7da06741c006345d6d9e201f138ebbbcdb369f75315a282c16741da7d0",
-      "bytes": 2378,
+      "sha256": "8e1a3b2c5a463a1b89c11cd2e2d9093684b6192338d0c5ea1432b0959a0003b6",
+      "bytes": 2310,
       "mode": "managed"
     },
     {
@@ -89,74 +95,86 @@
     },
     {
       "path": "aplikacja/src/renderer/app.js",
-      "sha256": "70725b4c7e299a1fcf8f2d36193a308b4543be02d261f2ecb60f949ecffe7bfe",
-      "bytes": 37742,
+      "sha256": "15b51cd857c0c0026678dd71e957fbbbab385b07c9330ab48fced89214656edc",
+      "bytes": 42960,
       "mode": "managed"
     },
     {
       "path": "aplikacja/src/renderer/index.html",
-      "sha256": "89e876f52eae45fa9e09d4fcaf3d7cdee6bbf7c583e328f12cad000f723d2cde",
-      "bytes": 4789,
+      "sha256": "da9bf3e10a6947fea3c26e11b201606e633517ec984e3e2064bfcf1066136832",
+      "bytes": 7610,
       "mode": "managed"
     },
     {
       "path": "aplikacja/src/renderer/prints.js",
-      "sha256": "06953a1196ee77ec8c9049b6071f08dee15a13ae569b98518402431f8f55932b",
-      "bytes": 5184,
+      "sha256": "7106050587cee054c87f8e42279cba69412a2e2fd06211485ededcee0fb9edd6",
+      "bytes": 5028,
+      "mode": "managed"
+    },
+    {
+      "path": "aplikacja/src/renderer/rooms.css",
+      "sha256": "75590aeeb165edc286d66fac2f7a4a4a3cd7b57c5b074e0fc9850609a2ca064a",
+      "bytes": 5339,
+      "mode": "managed"
+    },
+    {
+      "path": "aplikacja/src/renderer/rooms.js",
+      "sha256": "80c3de9117602386124335b814c0029658a27f5702ae0d95c4a346e8afa3ece9",
+      "bytes": 11283,
       "mode": "managed"
     },
     {
       "path": "aplikacja/src/renderer/styles.css",
-      "sha256": "3cb4eaa9e8e6d321492e756cfe78603d08e131c11d42a686afa9c126ddff1f45",
-      "bytes": 13229,
+      "sha256": "23168e649a5c5c84438765b2337cf80f15fea201720b6584508c5198b532f914",
+      "bytes": 13190,
       "mode": "managed"
     },
     {
       "path": "aplikacja/src/shared/data.js",
-      "sha256": "b148c8ea3d8493af6e3d6190474e9cc1892e86ba2de22d41c63cac9138b0135b",
-      "bytes": 4015,
+      "sha256": "43d305a719c178fedc92a117ef14b50914e76606a4cc8c48d63b61d117097db0",
+      "bytes": 5103,
       "mode": "managed"
     },
     {
       "path": "aplikacja/src/shared/filters.js",
-      "sha256": "4320171885f0dd17955b1a765b19903499101a7d978cf75c510fd6c34206fab8",
-      "bytes": 6726,
+      "sha256": "fc9758c1fc9a9a40a4a3fe848b63039bbee965c397a44a26de05fd4656185aaf",
+      "bytes": 7948,
       "mode": "managed"
     },
     {
       "path": "aplikacja/src/shared/status.js",
-      "sha256": "1230157f4fc1de2ff4aaaf314af576beacb95a8b97f1d25661506f0e1314758c",
-      "bytes": 889,
+      "sha256": "c4019672f1ad10812290f9d646ae84b8c4c75704e1b54f8aea1e8942a93eed6a",
+      "bytes": 860,
       "mode": "managed"
     },
     {
       "path": "aplikacja/src/shared/views.js",
-      "sha256": "bf6423e65824434c8211a76427fb2bd7cfecc3d5de8360326acfa7d214fc5982",
-      "bytes": 12734,
+      "sha256": "b23cb324d271cb75d21fddb4be4f33cec480e4a763043b4977190ad73f87a430",
+      "bytes": 13164,
       "mode": "managed"
     },
     {
       "path": "aplikacja/test/data.test.js",
-      "sha256": "2bc07ae7cb51392be71d62ee05710f82be2dc3103940cdb2e286d3e2578b5d36",
-      "bytes": 2042,
+      "sha256": "c7de818f3f584a2df862777e6ea58a4fb085285cdc251e560c4559140b0cc9c5",
+      "bytes": 2675,
       "mode": "managed"
     },
     {
       "path": "aplikacja/test/export-template.test.js",
-      "sha256": "7bb6a8de28a6478f78943dadbf5f38b590016aff71f1ee50d5c965ac79c18da3",
-      "bytes": 3640,
+      "sha256": "62ebf6f7a07f148753263b4a4c101cc60a2434278c10a82ea13cbb83d39b085f",
+      "bytes": 3924,
       "mode": "managed"
     },
     {
       "path": "aplikacja/test/filters.test.js",
-      "sha256": "4bb38b77221150f25036bfde307df2288b75247e27794ce30c968a360d12d2fe",
-      "bytes": 5735,
+      "sha256": "057726acd79fe81f7eb725b58c5335c5332de940d792cfc963633feaed72ecba",
+      "bytes": 7353,
       "mode": "managed"
     },
     {
       "path": "aplikacja/test/pipeline.test.js",
-      "sha256": "f87ec274191ad891b361b6271cbf1f1102af75aa68f6ae540d1a8ccf10be298f",
-      "bytes": 2995,
+      "sha256": "69bbfa42744ed9c9390756876fc9a4acfbb38b84798b42511ce15a6c95908aff",
+      "bytes": 2991,
       "mode": "managed"
     },
     {
@@ -167,20 +185,20 @@
     },
     {
       "path": "aplikacja/test/print-files.test.js",
-      "sha256": "f00dd7233a600841e917bdda0dea26c9ece4dbfd453672f80b5f443724bff1a8",
-      "bytes": 3816,
+      "sha256": "50fcdf280433a6fd8e1c647650c6788eb8568021815ce56264d13fd7a159b5b8",
+      "bytes": 3731,
       "mode": "managed"
     },
     {
       "path": "aplikacja/test/renderer-prints.test.js",
-      "sha256": "7aab17d92fb4570da02544fb0ec8a5d174572c61a6b336054c216dfd6cb72d87",
-      "bytes": 10698,
+      "sha256": "75aee0545a8db2c1e24f921acf3f9786444c5ee13c83a79e98d7477c9c86818f",
+      "bytes": 14415,
       "mode": "managed"
     },
     {
       "path": "aplikacja/test/status.test.js",
-      "sha256": "787d830df36d0bcb0e0cd0b98a7909e810800f1bc4bae67529d672f77a007770",
-      "bytes": 1379,
+      "sha256": "3a381a7428db13dc58e7b7224b096bfadbf64d82697bfaafc8108790637b1dae",
+      "bytes": 1341,
       "mode": "managed"
     },
     {
@@ -191,26 +209,26 @@
     },
     {
       "path": "aplikacja/test/views.test.js",
-      "sha256": "3bb4b7e32f40e6116ef3a8dd928504d7f7c31f3a9c1382f270c59ca018a254d3",
-      "bytes": 7952,
+      "sha256": "a5f351ffc9f84688f8e2be9113c501d9d97d34acc2efb0ce7ce8a3004c1ebc02",
+      "bytes": 8694,
       "mode": "managed"
     },
     {
       "path": "docs/superpowers/plans/2026-11-30-plan-tygodniowy-009.md",
-      "sha256": "877f5b2c78a669c16e7e6f3fa277f7d29b489344cfa35086e48c9db8035f26f5",
-      "bytes": 16231,
+      "sha256": "0037f0153d6c7c08b7003c5c9745f2a53b866df20e53d57cb2f3a6d01a0c1f01",
+      "bytes": 16056,
       "mode": "managed"
     },
     {
       "path": "docs/superpowers/specs/2026-11-30-plan-tygodniowy-009-design.md",
-      "sha256": "e23aa9f88a84322a60ffb99fabc0ddd408d3836002cd72fa15682bb1580678a2",
-      "bytes": 12096,
+      "sha256": "6563327d8feaa7fe0f7dd2b236aec9717bc67299240199ed743b6df0962c8827",
+      "bytes": 11865,
       "mode": "managed"
     },
     {
       "path": "INSTRUKCJA.md",
-      "sha256": "2f79ef7535b5026388d7758e734e35d08f2b2f78ae116d46d1475e108cee7675",
-      "bytes": 23126,
+      "sha256": "85da8b9cdf145a0266d10b4c698ac7d4ffa0232a3de1f53d2951ce40fc6b2ef7",
+      "bytes": 29952,
       "mode": "managed"
     },
     {
@@ -244,9 +262,15 @@
       "mode": "managed"
     },
     {
+      "path": "scripts/availability.py",
+      "sha256": "f5ab0bc98ec1deb4361397410a74df99328f109e564d947e87b301bd021e70e1",
+      "bytes": 3709,
+      "mode": "managed"
+    },
+    {
       "path": "scripts/build_rooms.py",
-      "sha256": "c1492e47a28d145b6dce0950cfb090419e599c2832ff862348ea2d27604433b3",
-      "bytes": 12498,
+      "sha256": "e646733fbbb7207248e4251cbc11da2e1a558379eaf7870506d465e411021b93",
+      "bytes": 12585,
       "mode": "managed"
     },
     {
@@ -257,26 +281,26 @@
     },
     {
       "path": "scripts/build_week_rooms.py",
-      "sha256": "8236769bd91f277eed72379f6c9cf56d3d21b0bc621d250003fee68180c00c4e",
-      "bytes": 3262,
+      "sha256": "9cda01dedbdf2075fec861fa308cb1a04158a89105c2919d0874c0fb62e7bde7",
+      "bytes": 3169,
       "mode": "managed"
     },
     {
       "path": "scripts/check_conflicts.py",
-      "sha256": "00c6c896aef736c41adab47eb1efd4f609037377c477f97774953f1a3bb88251",
-      "bytes": 8121,
+      "sha256": "06ad2b708dfb32ea9b4a4d9da37b38e4c636da41bdf522ce6292eb56c1fe0572",
+      "bytes": 9930,
       "mode": "managed"
     },
     {
       "path": "scripts/config_default.py",
-      "sha256": "8c29f087dece171e5a8b92dbb8ad99e1c9e6dbbc6a42b889ae88354e64271653",
-      "bytes": 1532,
+      "sha256": "3e386a1d98baa1a1f28755ac75ad56ff5e366e0578f873a4662a8bf6b51f9668",
+      "bytes": 1502,
       "mode": "managed"
     },
     {
       "path": "scripts/config.py",
-      "sha256": "43cf218914121eaf92bee11c30c4a555a9f354238d94e4d1292c107c15fc8f12",
-      "bytes": 392,
+      "sha256": "9b6d0e76e07442d097bcd4c6c2456cbdaf10a6df94056abe716ac90e495ef5ec",
+      "bytes": 381,
       "mode": "local"
     },
     {
@@ -286,15 +310,27 @@
       "mode": "managed"
     },
     {
+      "path": "scripts/database.py",
+      "sha256": "91cedfb7306b4f36cd8b78d52ef4352fd4e6b780a1829042dc41eb49ef53a61c",
+      "bytes": 13556,
+      "mode": "managed"
+    },
+    {
+      "path": "scripts/fetch_meetings.py",
+      "sha256": "0fd50d3fed3024cc12c11850ea833d3feb7d3d9a59c43a3ec0b383568e1350c9",
+      "bytes": 2565,
+      "mode": "managed"
+    },
+    {
       "path": "scripts/fetch_week_pon_pt.py",
-      "sha256": "1a5d4874fc4da1f638aaf0ea587e118809967215ac9258af8d3e2e52640d71db",
-      "bytes": 4573,
+      "sha256": "652c936640d944bd5fc2a17f6fc73d7f3f0823a199b6e584a8153acc165df3a6",
+      "bytes": 4761,
       "mode": "managed"
     },
     {
       "path": "scripts/fetch.py",
-      "sha256": "45993096c34f797ec194e43bcc4684c28f7dec74d230be563d493526c881b6a0",
-      "bytes": 11442,
+      "sha256": "6048b00dd55157cf0ca20817b4471cd96430260ef6fe87ceb9856d4f3711605f",
+      "bytes": 11490,
       "mode": "managed"
     },
     {
@@ -311,32 +347,38 @@
     },
     {
       "path": "scripts/make_manifest.js",
-      "sha256": "288e6ace11c2d3edde590713c8b2587d2965ec3f1efc29e95fc82b4f3079d2b5",
-      "bytes": 4861,
+      "sha256": "fd26ed3cce6b8726b2a069ba190d2de6fca37787cce9303a6db52ca6e4d3ef52",
+      "bytes": 5023,
+      "mode": "managed"
+    },
+    {
+      "path": "scripts/meetings.py",
+      "sha256": "7b1113a267d5102822c47cd88a56456dd4beccf44891d75d9e00116567db008f",
+      "bytes": 9542,
       "mode": "managed"
     },
     {
       "path": "scripts/parse.py",
-      "sha256": "154309fef47ef71def6c4390c54b81ab02a76927f20125e9b742e9a8966fa54e",
-      "bytes": 6560,
+      "sha256": "141783ca8d5bfd579e6f9cf715c668624ecbf32f4ae59d127e891ffa2a096581",
+      "bytes": 8907,
       "mode": "managed"
     },
     {
       "path": "scripts/pipeline.json",
-      "sha256": "3c3acddedcd2fbca5d175ecea95b3320e023a713a6b38b85b3dbd6cb7a3a940c",
-      "bytes": 1466,
+      "sha256": "799d4586bb8b0ea16e255f6e97996bf40645267dad6511acd0225837271e53b6",
+      "bytes": 2698,
       "mode": "managed"
     },
     {
       "path": "scripts/print_default.css",
-      "sha256": "c352f5a3394047e5c7a444c79aaa966583d71e30243fc481b06195795a1c1566",
-      "bytes": 5151,
+      "sha256": "51288ecc395e65d03a0fbbdcb39b1f015f1771172b863d6d8fc944adea3cb92b",
+      "bytes": 5189,
       "mode": "managed"
     },
     {
       "path": "scripts/print-additional.js",
-      "sha256": "1e1ef8779712595f7d1340c37157ac746f8add9bac26f64a1c15b95b93d68a21",
-      "bytes": 15524,
+      "sha256": "94618b206a3d4e263400a23eefe60cf8557e03df069f4e5c5e9db698f979f8fe",
+      "bytes": 15775,
       "mode": "managed"
     },
     {
@@ -358,6 +400,18 @@
       "mode": "managed"
     },
     {
+      "path": "scripts/reset_database.py",
+      "sha256": "9bc3420e7af8b53a599fd584f29d233bbbc1cb604f8f522ea29f292f9d722abd",
+      "bytes": 2998,
+      "mode": "managed"
+    },
+    {
+      "path": "scripts/service.py",
+      "sha256": "4aabf2d7a9cad2746bbe9ec3fb8465bb92bc28a78b5ddb6ba7900e9976ea3994",
+      "bytes": 2615,
+      "mode": "managed"
+    },
+    {
       "path": "scripts/sheets.js",
       "sha256": "c2e3694a1b8a6da317b6fa9f686f3158c0bc4390f44f15029f2388e865413c5a",
       "bytes": 2492,
@@ -365,8 +419,8 @@
     },
     {
       "path": "scripts/shot_rooms.js",
-      "sha256": "8600ffbf47075f19ca482328f17abaa4b8faa9c932965932a28df0ddd1e403cb",
-      "bytes": 2129,
+      "sha256": "84cf871e08693870bd9e1d0fb605e430789ef172569bf2145f95ba736d647ccc",
+      "bytes": 2079,
       "mode": "managed"
     },
     {
@@ -377,8 +431,8 @@
     },
     {
       "path": "scripts/verify.py",
-      "sha256": "1a0b231c2224e1c6edb0b493db939aa027a318b53106632ce3c3263a1ddd50c9",
-      "bytes": 6276,
+      "sha256": "df48ba71ec5563cc382ba3854898f05da63e8237a9a78954b27062bc2f198941",
+      "bytes": 6126,
       "mode": "managed"
     },
     {
@@ -389,32 +443,38 @@
     },
     {
       "path": "tests/fixtures/week-pon-pt-sample.json",
-      "sha256": "04b7b97c879787cc63a464c5053ee9821a479dea6c2abfdeec11abcfe966c132",
-      "bytes": 4550,
+      "sha256": "7c428c1413ee646d51475975170b4ae41adf84e129989737c21627af2a6a74da",
+      "bytes": 4363,
       "mode": "managed"
     },
     {
       "path": "tests/test_conflicts.py",
-      "sha256": "f95d6c0af07ab37ab0930c8902593978a0b1a47d488edb1f241cab902cb360aa",
-      "bytes": 5397,
+      "sha256": "4d06ce1d1292d920b35aeee8a65aec793a8bc941e4b3ac958d201c156e5fc219",
+      "bytes": 6073,
+      "mode": "managed"
+    },
+    {
+      "path": "tests/test_database.py",
+      "sha256": "67b27c17ae7f2370b3087f1b99b64e95cfbb549be0777f3676c0fbc43a76ce10",
+      "bytes": 9081,
       "mode": "managed"
     },
     {
       "path": "tests/test_fetch_changed.py",
-      "sha256": "6d27f2475b93e5b81c3a75f1fb8fe06639366d2047d514793a2d339f1171a051",
-      "bytes": 6320,
+      "sha256": "07c35ebae565d7be7393fc7dee261e25792d1be91d7db8d6ba81f8dec2785724",
+      "bytes": 7159,
       "mode": "managed"
     },
     {
       "path": "tests/test_parse.py",
-      "sha256": "d6f92c0d6a8e6dab54f5735f7512a09cb838972dc51468dfd4c30bdee6e26548",
-      "bytes": 3226,
+      "sha256": "1b52a3451754bd0dbbb5495214dae4dce997841c1151e8afc3f5cfb6516033ee",
+      "bytes": 4316,
       "mode": "managed"
     },
     {
       "path": "tests/test_week_rooms.py",
-      "sha256": "9a70e1207890553c8cdd29ed93d93edf7b979526050b36f38d37d0b22dd77a6c",
-      "bytes": 2891,
+      "sha256": "fe5dc189c52e24a87a63a4c0b8ccacd3501af6653a98d0be5b43ccca6fa6cacb",
+      "bytes": 2818,
       "mode": "managed"
     },
     {
@@ -424,5 +484,5 @@
       "mode": "local"
     }
   ],
-  "sig": "6CUjrHrl4RZQ2mjdVjMaKb7A9JoFJ7pMbPQE7tJa1mtfH2B0Rzi6DpyrU3o52AEuPrI/Ks4MdH24HuEO2WdqDw=="
+  "sig": "5f0BUIT9uGZ2pQ2+pOtJo4Lr06Knjs6wEGcz6jOdsElP8bPh/HpeBU6YVm892PJ1qrbRKQ/EiZpR+zoYwbetBw=="
 }
