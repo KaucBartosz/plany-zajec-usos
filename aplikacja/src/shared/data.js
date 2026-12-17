@@ -108,6 +108,7 @@ function loadAll(rootDir, snapshot) {
       calendarBuilt: calendar?.built || '',
       calendarDates: [...new Set(dated.entries.map((entry) => entry.date))].sort(),
       semesterAvailable: Boolean(semesterPlan),
+      cachedMonday: [...week.groups, ...weekPonPt.groups][0]?.title.match(/\d{4}-\d\d-\d\d/)?.[0] || '',
       weekAvailable: Boolean(weekPlan) || Boolean(weekPonPtPlan),
       semesterCount: semester.entries.length,
       weekCount: week.entries.length + weekPonPt.entries.length,

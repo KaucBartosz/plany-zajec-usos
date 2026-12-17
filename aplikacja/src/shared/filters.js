@@ -78,6 +78,31 @@
     return options && options.size === 1 ? [...options][0] : '';
   }
 
+  function weekRange(today, offset, lastDate) {
+    // Operacje na datach kalendarzowych, niezależne od zmiany czasu.
+    const monday = new Date(today + 'T00:00:00Z');
+    monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+    const last = Date.parse(lastDate || today);
+    const limit = Math.max(0, Math.floor((last - monday.getTime()) / (7 * 86400000)));
+    const index = Math.max(0, Math.min(offset, limit));
+    monday.setUTCDate(monday.getUTCDate() + index * 7);
+    const start = monday.toISOString().slice(0, 10);
+    monday.setUTCDate(monday.getUTCDate() + 6);
+    const end = monday.toISOString().slice(0, 10);
+    return { start, end, index, limit, title: start + ' - ' + end };
+  }
+
+  function weeklyEntries(entries, range, cachedMonday) {
+    const source = cachedMonday === range.start ? 'week' : 'calendar';
+    return entries.filter((row) => row.source === source && row.date >= range.start && row.date <= range.end)
+      .map((row) => ({
+        ...row, source: 'week', groupTitle: range.title,
+        meetingIndex: row.meetingIndex ?? (row.class_id
+          ? JSON.stringify([row.class_id, row.group, row.date, row.start, row.end, row.room, row.teacher])
+          : row.id),
+      }));
+  }
+
   function filterEntries(entries, criteria, options = {}) {
     const c = criteria || {};
     const teachers = asSet(c.teachers);
@@ -159,6 +184,7 @@
     FIELD_KEYS,
     DEFAULT_VISIBLE,
     parseGroupKey,
+    weekRange, weeklyEntries,
     timeValue,
     filterEntries,
     resolveRoomWithVariants,

@@ -181,3 +181,9 @@ th { font-size: 11.5px; text-transform: uppercase; color: var(--muted); }
 .calendar-warnings summary { cursor: pointer; font-weight: 600; }
 .calendar-warnings ul { margin: 8px 0; padding-left: 18px; }
 .calendar-warnings li + li { margin-top: 6px; }
+
+.week-nav { display: grid; grid-template-columns: 32px 1fr 32px; align-items: center; margin: 4px 0 8px; }
+.week-nav span { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
+.week-nav button { border: 1px solid #bdc9d6; border-radius: 4px; background: #fff; color: #23303f; height: 32px; font: 18px "Segoe UI", sans-serif; cursor: pointer; }
+.week-nav button:enabled:hover { background: #23303f; color: #fff; }
+.week-nav button:disabled { color: #a7b0bb; background: #f4f6f8; border-color: var(--line); cursor: default; }

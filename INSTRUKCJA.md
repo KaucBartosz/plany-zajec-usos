@@ -292,6 +292,15 @@ kodem 0, jeśli pozostałe plany pobrano poprawnie.
 
 ---
 
+## Plan tygodniowy
+
+W **Plan → Zakres → Tygodniowy** strzałki przesuwają plan o tydzień od poniedziałku
+do niedzieli. Pierwszy dostępny tydzień jest bieżący. Następne tygodnie pochodzą
+z lokalnego kalendarza spotkań, do ostatniego zapisanego terminu. Jeśli nie ma
+nowszych terminów, użyj **Pobieranie danych → Pobierz kalendarz spotkań**.
+Filtry pozostają aktywne przy zmianie tygodnia. Eksport PDF/PNG obejmuje wybrany
+zakres. Osobne gotowe wydruki pozostają związane z pobranym planem.
+
 ## Kalendarz konkretnych spotkań
 
 W zakładce **Pobieranie danych** odśwież najpierw plany, następnie kliknij

@@ -85,7 +85,7 @@
         const note = notesOf(item).filter((value) =>
           !(cancelParity && (value === 'parz.' || value === 'nieparz.')));
         const lineKey = JSON.stringify([normTeacher(item.teacher), String(item.type || ''), note,
-          item.source === 'calendar' ? [item.class_id, item.group] : null]);
+          item.meetingIndex != null ? [item.class_id, item.group] : null]);
         if (!lines.has(lineKey)) {
           lines.set(lineKey, {
             teacher: String(item.teacher || ''), type: String(item.type || ''), note,
@@ -167,7 +167,7 @@
         entry.day || '', entry.start || '', entry.end || '', entry.course || '',
         entry.date || '', entry.class_id || entry.code || '', entry.type || '', entry.note || '',
         // W konkretnym dniu zachowaj powiązanie grupy z salą i prowadzącym.
-        entry.source === 'calendar' ? [entry.group, entry.teacher_ids, entry.room_id] : null,
+        (entry.source === 'calendar' || entry.meetingIndex != null) ? [entry.group, entry.teacher_ids, entry.room_id] : null,
       ]);
       if (!consolidated.has(signature)) {
         consolidated.set(signature, {

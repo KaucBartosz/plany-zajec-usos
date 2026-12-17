@@ -147,3 +147,28 @@ test('kalendarz wymaga wskazania dnia i nie miesza tygodni', () => {
   assert.deepEqual(filters.filterEntries(rows, { source: 'calendar' }), []);
   assert.deepEqual(filters.filterEntries(rows, { source: 'calendar', date: '2026-12-14' }), [rows[0]]);
 });
+
+test('zakres tygodniowy zaczyna się w poniedziałek i nie cofa się przed aktualny tydzień', () => {
+  const range = (offset) => filters.weekRange('2026-12-27', offset, '2027-01-05');
+  assert.equal(range(-1).start, '2026-12-21');
+  assert.equal(range(1).title, '2026-12-28 - 2027-01-03');
+  assert.equal(range(99).start, '2027-01-04');
+  assert.equal(filters.weekRange('2027-03-22', 1, '2027-04-04').start, '2027-03-29');
+});
+
+test('plan tygodniowy korzysta z jednego źródła i zachowuje powiązania wspólnych zajęć', () => {
+  const rows = [
+    entry({ source: 'week', date: '2026-12-14', class_id: '77' }),
+    entry({ source: 'week', date: '2026-12-14', class_id: '77', groupKey: 'SJ-II' }),
+    entry({ source: 'calendar', date: '2026-12-14', meetingIndex: 1 }),
+    entry({ source: 'calendar', date: '2026-12-27', meetingIndex: 2 }),
+    entry({ source: 'calendar', date: '2026-12-28', meetingIndex: 3 }),
+  ];
+  const get = (offset, cached = '2026-12-14') => filters.weeklyEntries(rows,
+    filters.weekRange('2026-12-17', offset, '2026-12-28'), cached);
+  assert.equal(get(0).length, 2);
+  assert.equal(get(0)[0].meetingIndex, get(0)[1].meetingIndex);
+  assert.deepEqual(get(1).map((r) => r.meetingIndex), [2]);
+  assert.equal(get(0, '2026-12-07')[0].meetingIndex, 1);
+  assert.equal(get(1)[0].groupTitle, '2026-12-21 - 2026-12-27');
+});

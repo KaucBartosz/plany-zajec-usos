@@ -188,10 +188,40 @@ function renderFiltersPreservingScroll() {
   $('#filtry').scrollTop = scroll;
 }
 
+let weekOffset = 0;
+
+function selectedWeek() {
+  const today = new Date().toLocaleDateString('sv-SE');
+  const { calendarDates, cachedMonday } = state.data.meta;
+  const last = [calendarDates?.at(-1), cachedMonday, today].filter(Boolean).sort().at(-1);
+  return window.PlanFilters.weekRange(today, weekOffset, last);
+}
+
+function weekNavigation() {
+  if (state.criteria.source !== 'week') return '';
+  const range = selectedWeek();
+  weekOffset = range.index;
+  const label = window.PlanerViews.formatWeekRange(range.title);
+  const hint = range.limit === 0 ? '<small class="calendar-stamp">Aby sprawdzić kolejne tygodnie, pobierz kalendarz spotkań.</small>' : '';
+  return '<div class="week-nav">' +
+    '<button type="button" data-week="-1" aria-label="Poprzedni tydzień"' +
+    (range.index ? '' : ' disabled') + '>←</button>' +
+    '<span aria-live="polite">' + label + '</span>' +
+    '<button type="button" data-week="1" aria-label="Następny tydzień"' +
+    (range.index < range.limit ? '' : ' disabled') + '>→</button></div>' + hint;
+}
+
+function filterOptionsEntries() {
+  // Filtry pozostają dostępne również w tygodniach przerwy.
+  const source = state.criteria.source;
+  return state.data.entries.filter((row) => row.source === source ||
+    (source === 'week' && row.source === 'calendar'));
+}
+
 function renderFilters() {
   if (!state.data) return;
   const meta = state.data.meta;
-  const sourceEntries = state.data.entries.filter((entry) => entry.source === state.criteria.source);
+  const sourceEntries = filterOptionsEntries();
   const options = collectOptions(sourceEntries);
   const keys = groupKeyOptions(sourceEntries);
   const numbers = groupNumberOptions(sourceEntries);
@@ -219,7 +249,7 @@ function renderFilters() {
   $('#filtry').innerHTML = `
     <button type="button" id="wyczysc" class="clear">Wyczyść filtry</button>
     ${section('source', 'Zakres',
-      sourceRadio('semester', 'cały semestr') + sourceRadio('week', 'ten tydzień') + calendar +
+      sourceRadio('semester', 'cały semestr') + sourceRadio('week', 'Tygodniowy') + weekNavigation() + calendar +
       `<label class="opt"><input type="checkbox" id="only-009"${state.criteria.only009 ? ' checked' : ''}> <span>tylko sale w budynku ${escapeHtml(meta.building)} (${meta.buildingRooms.length} sal)</span></label>`)}
     ${section('study', 'Tryb studiów', [
       ['', 'wszyscy (SJ + NJ)'],
@@ -254,7 +284,7 @@ function pruneGroupKeys() {
 
 function pruneGroupNumbers() {
   if (!state.criteria.groupNumbers.length || !state.data) return;
-  const sourceEntries = state.data.entries.filter((entry) => entry.source === state.criteria.source);
+  const sourceEntries = filterOptionsEntries();
   const allowed = new Set(groupNumberOptions(sourceEntries));
   state.criteria.groupNumbers = state.criteria.groupNumbers.filter((number) => allowed.has(number));
   updateBadge('groupNumbers');
@@ -369,8 +399,8 @@ function renderPlanCards(cards, kind) {
     const [name, building] = card.label.split(', bud. ');
     const title = room ? (card.key ? 'Sala ' + name : card.label) : 'Grupa ' + groupTitle;
     const subtitle = room ? (building ? 'bud. ' + building : '') : card.label;
-    const period = state.criteria.source === 'calendar' ? state.criteria.date : meta.semester;
-    const scope = room && !period && !card.week ? (state.criteria.source === 'week' ? 'Ten tydzień' : 'Cały semestr') : '';
+    const period = state.criteria.source === 'calendar' ? state.criteria.date : state.criteria.source === 'week' ? '' : meta.semester;
+    const scope = room && !period && !card.week ? (state.criteria.source === 'week' ? 'Tygodniowy' : 'Cały semestr') : '';
     const kicker = [meta.faculty, period, scope, card.week ? 'tydzień ' + card.week : ''].filter(Boolean).join(' · ');
     const days = card.days.map((day) => {
       const body = room ? day.entries.map(roomSlotHtml).join('') : groupRowsHtml(day.rows, card.yearGroupCount);
@@ -411,7 +441,10 @@ function renderResults() {
     window.PlanerPrints.renderPrints();
     return;
   }
-  const entries = sortEntries(filterEntries(state.data.entries, state.criteria, state.data.meta));
+  const week = state.criteria.source === 'week' ? selectedWeek() : null;
+  const rows = week ? window.PlanFilters.weeklyEntries(state.data.entries, week, state.data.meta.cachedMonday)
+    : state.data.entries;
+  const entries = sortEntries(filterEntries(rows, state.criteria, state.data.meta));
   state.lastEntries = entries;
   let content = '';
   if (state.view === 'groups') {
@@ -422,9 +455,17 @@ function renderResults() {
     content = renderTable(entries);
   }
   const calendar = state.criteria.source === 'calendar';
-  const dateLabel = calendar ? escapeHtml(state.criteria.date) + ' · ' : '';
-  const count = calendar ? new Set(entries.map((entry) => entry.meetingIndex)).size : entries.length;
+  const dateLabel = week ? window.PlanerViews.formatWeekRange(week.title) + ' · ' :
+    calendar ? escapeHtml(state.criteria.date) + ' · ' : '';
+  const count = (calendar || week) ? new Set(entries.map((entry) => entry.meetingIndex)).size : entries.length;
   const copies = count === entries.length ? '' : ' Wpisy w planach: ' + entries.length + '.';
+  if (week && !rows.length) {
+    const dates = state.data.meta.calendarDates || [];
+    const covered = state.data.meta.cachedMonday === week.start ||
+      (dates[0] <= week.end && dates.at(-1) >= week.start);
+    content = '<p class="empty">' + (covered ? 'Brak zajęć w zapisanym planie tego tygodnia.' :
+      'Brak danych na ten tydzień. Odśwież plany i kalendarz spotkań.') + '</p>';
+  }
   $('#wyniki').innerHTML = `<p class="count">${dateLabel}Znaleziono ${count} ${zajeciaLabel(count)}.${copies}</p>` +
     calendarWarnings(entries) + (content || '<p class="empty">Brak zajęć dla wybranych kryteriów.</p>');
 }
@@ -473,6 +514,7 @@ document.addEventListener('change', (event) => {
   } else if (target.name === 'source') {
     // Zmiana zakresu nie czyści pozostałych kryteriów.
     state.criteria.source = target.value;
+    if (target.value === 'week') weekOffset = 0;
     renderFilters();
     renderResults();
   } else if (target.name === 'study-type') {
@@ -516,6 +558,15 @@ document.addEventListener('click', (event) => {
     window.PlanerPrints.openPrintById(thumb.dataset.printId);
     return;
   }
+  if (event.target.dataset.week && state.criteria.source === 'week') {
+    weekOffset += Number(event.target.dataset.week);
+    renderFiltersPreservingScroll();
+    renderResults();
+    const button = $('.week-nav button[data-week="' + event.target.dataset.week + '"]');
+    (button.disabled ? $('.week-nav button:enabled') : button)?.focus({ preventScroll: true });
+    $('#wyniki').parentElement.scrollTop = 0;
+    return;
+  }
   const tabButton = event.target.closest('[data-tab]');
   if (tabButton) {
     switchTab(tabButton.dataset.tab);
@@ -551,7 +602,7 @@ async function load() {
     }
     const { semesterCount, weekCount, dataFetchedAt, buildFinishedAt } = state.data.meta;
     const changes = state.data.meta.changes || [];
-    let statusText = `Dane: ${semesterCount} zajęć w semestrze, ${weekCount} w bieżącym tygodniu.`;
+    let statusText = `Dane: ${semesterCount} zajęć w semestrze, ${weekCount} w zapisanym tygodniu.`;
     if (dataFetchedAt) statusText += ` · pobrano ${dataFetchedAt.slice(0, 16).replace('T', ' ')}`;
     if (dataFetchedAt && (!buildFinishedAt || buildFinishedAt < dataFetchedAt)) {
       statusText += ' · wydruki nieaktualne';
@@ -717,7 +768,7 @@ function filterSummary() {
   if (state.criteria.studyType === 'stacjonarne') parts.push('SJ — stacjonarne');
   if (state.criteria.studyType === 'niestacjonarne') parts.push('NJ — niestacjonarne');
   if (state.criteria.source === 'calendar') parts.push(state.criteria.date);
-  if (state.criteria.source === 'week') parts.push('bieżący tydzień');
+  if (state.criteria.source === 'week') parts.push('tydzień ' + window.PlanerViews.formatWeekRange(selectedWeek().title));
   if (state.criteria.weekendOnly) parts.push('tylko weekend');
   if (state.criteria.only009) {
     const meta = state.data ? state.data.meta : {};
@@ -756,7 +807,7 @@ function buildExportPayload() {
     sections = views.groupEntriesByPlan(entries).map((group) => ({
       title: `Grupa ${group.key.replace(/^NJ-/, 'N-').replace(/^SJ-/, 'S-')}`,
       subtitle: group.label,
-      week: group.week,
+      week: state.criteria.source === 'week' ? '' : group.week,
       yearGroupCount: group.yearGroupCount,
       days: group.days.map((day) => ({ day: day.day, events: day.rows })),
     }));
@@ -782,7 +833,7 @@ function buildExportPayload() {
   const meta = state.data ? state.data.meta : {};
   return {
     view: state.view,
-    kicker: [meta.faculty, state.criteria.source === 'calendar' ? '' : meta.semester, summary].filter(Boolean).join(' · '),
+    kicker: [meta.faculty, state.criteria.source === 'semester' ? meta.semester : '', summary].filter(Boolean).join(' · '),
     visible: [...state.visible],
     sections,
   };
