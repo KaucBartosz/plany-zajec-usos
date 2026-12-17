@@ -22,7 +22,7 @@ function makeHarness({ files = PRINT_FILES, cancelFetch } = {}) {
   const elements = new Map();
   const docListeners = new Map();
   const created = [];
-  const calls = { listPrints: 0, getPrint: [] };
+  const calls = { listPrints: 0, getPrint: [], printCurrent: [] };
   const callbacks = {};
   let bytes = new Map(files.map((file) => [file.path, 'stare:' + file.path]));
   let doc;
@@ -163,6 +163,10 @@ function makeHarness({ files = PRINT_FILES, cancelFetch } = {}) {
     exportPlan: async () => ({ ok: true, pdfs: [], pngs: [], dir: 'out/eksport' }),
     openExportDir: async () => ({}),
     printPlan: async () => ({ ok: true, file: 'x.pdf' }),
+    printCurrent: async (payload) => {
+      calls.printCurrent.push(payload);
+      return { ok: true, file: 'C:\\temp\\plany-zajec-usos\\plan-groups-1.pdf' };
+    },
   };
 
   const sandbox = {
@@ -308,4 +312,59 @@ test('podsumowanie eksportu nie zawiera filtra budynku', () => {
   const summary = vm.runInContext('filterSummary()', h.context);
   assert.match(summary, /NJ/);
   assert.doesNotMatch(summary, /tylko sale w budynku|budynku 009/i);
+});
+
+test('Wydrukuj obecny widok na zakładce Plan wysyła payload eksportu jako PDF bez pakowania', async () => {
+  const h = makeHarness();
+  vm.runInContext(`
+    state.data = { meta: { building: '009', buildingRooms: [], semester: '2026/27' }, entries: [] };
+    state.criteria.studyType = 'niestacjonarne';
+    state.view = 'table';
+    state.lastEntries = [{
+      day: 'Sobota', start: '8:00', end: '9:30', course: 'Przedmiot', type: 'WYK',
+      groupKey: 'N-I', meetingIndex: 1,
+    }];
+    updatePrintCurrentButton();
+  `, h.context);
+  const button = h.doc.querySelector('#druk-widok');
+  await button.dispatch('click', { currentTarget: button });
+  assert.equal(h.calls.printCurrent.length, 1);
+  const payload = h.calls.printCurrent[0];
+  assert.equal(payload.view, 'table');
+  assert.deepEqual([...payload.formats], ['pdf']);
+  assert.equal(payload.pack, false);
+  assert.equal(payload.sections.length, 1);
+  assert.match(h.doc.querySelector('#druk-status').textContent, /Otwarto podgląd PDF/);
+});
+
+test('Wydrukuj obecny widok jest nieaktywny poza widokami planu i nie wywołuje IPC', async () => {
+  const h = makeHarness();
+  const button = h.doc.querySelector('#druk-widok');
+  vm.runInContext("switchTab('rooms')", h.context);
+  assert.equal(button.disabled, true);
+  await button.dispatch('click', { currentTarget: button });
+  assert.equal(h.calls.printCurrent.length, 0);
+
+  vm.runInContext("switchTab('plan')", h.context);
+  assert.equal(button.disabled, false);
+  await h.setView('prints');
+  assert.equal(button.disabled, true);
+  await button.dispatch('click', { currentTarget: button });
+  assert.equal(h.calls.printCurrent.length, 0);
+
+  await h.setView('table');
+  assert.equal(button.disabled, false);
+});
+
+test('Wydrukuj obecny widok przy braku zajęć nie wywołuje IPC', async () => {
+  const h = makeHarness();
+  vm.runInContext(`
+    state.lastEntries = [];
+    state.view = 'table';
+    updatePrintCurrentButton();
+  `, h.context);
+  const button = h.doc.querySelector('#druk-widok');
+  await button.dispatch('click', { currentTarget: button });
+  assert.equal(h.calls.printCurrent.length, 0);
+  assert.match(h.doc.querySelector('#druk-status').textContent, /Brak zajęć do wydruku/);
 });

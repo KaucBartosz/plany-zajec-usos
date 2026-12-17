@@ -34,6 +34,8 @@ const state = {
   visible: new Set(DEFAULT_VISIBLE),
 };
 
+let activeTab = 'plan';
+
 const SETTINGS_KEY = 'planer-ustawienia-v1';
 
 function loadSettings() {
@@ -523,6 +525,7 @@ document.addEventListener('change', (event) => {
     renderResults();
   } else if (target.name === 'view') {
     state.view = target.value;
+    updatePrintCurrentButton();
     renderFilters();
     renderResults();
   } else if (target.id === 'weekend-only') {
@@ -617,12 +620,14 @@ async function load() {
 }
 
 applySettings();
+updatePrintCurrentButton();
 load();
 
 // --- Zakładka pobierania danych -------------------------------------------
 let fetchRunning = false;
 
 function switchTab(name) {
+  activeTab = name;
   if (name === 'rooms') window.Staffa?.open();
   if (name === 'fetch') window.Staffa?.status();
   document.querySelectorAll('.tabs button').forEach((button) => {
@@ -631,6 +636,7 @@ function switchTab(name) {
   document.querySelectorAll('.page').forEach((page) => {
     page.classList.toggle('active', page.id === `page-${name}`);
   });
+  updatePrintCurrentButton();
 }
 
 function appendLog(text, level) {
@@ -983,18 +989,44 @@ $('#druk-weekend').addEventListener('click',
 $('#druk-sale').addEventListener('click',
   (event) => printPlan('rooms', event.currentTarget));
 
+function canPrintCurrentView() {
+  return activeTab === 'plan' && state.view !== 'prints';
+}
+
+function updatePrintCurrentButton() {
+  const button = $('#druk-widok');
+  if (!button) return;
+  button.disabled = !canPrintCurrentView();
+  button.title = canPrintCurrentView() ? ''
+    : activeTab !== 'plan' ? 'Wydruk dostępny na zakładce Plan'
+      : 'Wybierz widok Tabela, Karty grup lub Plansza sali';
+}
+
 async function printCurrentView(button) {
-  button.disabled = true;
+  if (!canPrintCurrentView()) return;
   const status = $('#druk-status');
-  status.textContent = 'Otwieranie okna drukowania…';
+  const payload = buildExportPayload();
+  const hasEvents = payload.sections.some((section) =>
+    (section.days || []).some((day) => day.events && day.events.length));
+  if (!hasEvents) {
+    status.textContent = 'Brak zajęć do wydruku.';
+    status.title = '';
+    return;
+  }
+  button.disabled = true;
+  status.textContent = 'Generowanie PDF…';
   status.title = '';
   try {
-    const result = await window.planerApi.printCurrent();
-    status.textContent = result.ok ? 'Wysłano do druku.' : 'Drukowanie anulowane.';
+    const result = await window.planerApi.printCurrent({
+      ...payload, formats: ['pdf'], pack: false,
+    });
+    if (!result.ok) throw new Error(result.error || 'Nie udało się wygenerować PDF.');
+    status.textContent = `Otwarto podgląd PDF: ${result.file.split(/[\\/]/).pop()} — wydrukuj z przeglądarki (Ctrl+P).`;
+    status.title = result.file;
   } catch (error) {
     status.textContent = `Błąd drukowania: ${error.message}`;
   } finally {
-    button.disabled = false;
+    updatePrintCurrentButton();
   }
 }
 
