@@ -70,15 +70,3 @@ body { display: flex; flex-direction: column; }
 
 .room-confirm { border-left: 4px solid #15795c; padding: 10px 14px; color: #07593f; background: #e3f5ed; }
 
-@media print {
-  #room-form, #room-sort, .room-toggle, .room-note, #room-dialog, .room-key, #room-results button { display: none !important; }
-  .staffa { max-width: none; padding: 0; }
-  #page-rooms { overflow: visible; }
-  .room-toolbar { margin: 12px 0 8px; }
-  .room-row, .room-busy { break-inside: avoid; }
-  .room-row { grid-template-columns: 135px 160px 1fr; }
-  .room-columns span:last-child { display: none; }
-  .room-scroll { overflow: visible; }
-  .room-axis { min-width: 0; padding: 6px 0; }
-  .room-track { grid-template-columns: 70px 1fr 90px; gap: 10px; }
-}

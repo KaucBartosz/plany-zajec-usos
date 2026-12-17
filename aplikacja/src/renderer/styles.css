@@ -188,13 +188,3 @@ th { font-size: 11.5px; text-transform: uppercase; color: var(--muted); }
 .week-nav button:enabled:hover { background: #23303f; color: #fff; }
 .week-nav button:disabled { color: #a7b0bb; background: #f4f6f8; border-color: var(--line); cursor: default; }
 
-@media print {
-  html, body { height: auto; background: #fff; }
-  .topbar, .sidebar, .toolbar, .count, .druk-status, .modal, .lightbox { display: none !important; }
-  .layout { display: block; height: auto; }
-  main { overflow: visible; padding: 0; }
-  #wyniki { width: 100%; }
-  .view-card, .day { break-inside: avoid; margin-bottom: 10px; }
-  .view-card > summary, .day > summary { list-style: none; }
-  .group-plan { padding: 6px; }
-}

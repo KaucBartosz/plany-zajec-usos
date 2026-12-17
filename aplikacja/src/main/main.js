@@ -7,6 +7,7 @@ const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
 const { loadAll } = require('../shared/data');
 const { changedKeys, phaseStatusPatch } = require('../shared/status');
 const { exportPlan } = require('./export');
+const { printCurrentPdf } = require('./print-current');
 const { listPrintFiles, readPrintDataUrl } = require('./print-files');
 
 // aplikacja/src/main -> trzy poziomy w górę = folder główny projektu (plan.json)
@@ -290,11 +291,15 @@ ipcMain.handle('export:reveal', (_event, file) => {
   if (file && fs.existsSync(file)) shell.showItemInFolder(file);
   return true;
 });
-ipcMain.handle('print:current', (event) => new Promise((resolve) => {
-  event.sender.print({ silent: false, printBackground: true }, (success, reason) => {
-    resolve({ ok: success, error: success ? undefined : reason });
-  });
-}));
+ipcMain.handle('print:current', async (_event, payload) => {
+  try {
+    return await printCurrentPdf(DATA_ROOT, payload, {
+      openPath: (file) => shell.openPath(file),
+    });
+  } catch (error) {
+    return { ok: false, error: error.message };
+  }
+});
 ipcMain.handle('print:run', async (_event, mode) => {
   const spec = PRINTS[mode];
   if (!spec) return { ok: false, error: 'Nieznany wydruk.' };

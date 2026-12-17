@@ -11,7 +11,7 @@ contextBridge.exposeInMainWorld('planerApi', {
   loadData: () => ipcRenderer.invoke('data:load'),
   exportPlan: (payload) => ipcRenderer.invoke('export:run', payload),
   revealExport: (file) => ipcRenderer.invoke('export:reveal', file),
-  printCurrent: () => ipcRenderer.invoke('print:current'),
+  printCurrent: (payload) => ipcRenderer.invoke('print:current', payload),
   printPlan: (mode) => ipcRenderer.invoke('print:run', mode),
   listPrints: () => ipcRenderer.invoke('print:list'),
   getPrint: (rel) => ipcRenderer.invoke('print:get', rel),
