@@ -297,3 +297,15 @@ test('plansza sali używa układu kart grup i zachowuje szczegóły wspólnego t
   vm.runInContext("state.visible.delete('teacher')", h.context);
   assert.doesNotMatch(h.context.renderPlanCards(rooms, 'room'), /Anna Nowak|Jan Kowalski/);
 });
+
+test('podsumowanie eksportu nie zawiera filtra budynku', () => {
+  const h = makeHarness();
+  vm.runInContext(`
+    state.data = { meta: { building: '009', buildingRooms: ['2', '102', '103'] } };
+    state.criteria.only009 = true;
+    state.criteria.studyType = 'niestacjonarne';
+  `, h.context);
+  const summary = vm.runInContext('filterSummary()', h.context);
+  assert.match(summary, /NJ/);
+  assert.doesNotMatch(summary, /tylko sale w budynku|budynku 009/i);
+});

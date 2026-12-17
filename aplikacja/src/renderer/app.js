@@ -768,10 +768,6 @@ function filterSummary() {
   if (state.criteria.source === 'calendar') parts.push(state.criteria.date);
   if (state.criteria.source === 'week') parts.push('tydzień ' + window.PlanerViews.formatWeekRange(selectedWeek().title));
   if (state.criteria.weekendOnly) parts.push('tylko weekend');
-  if (state.criteria.only009) {
-    const meta = state.data ? state.data.meta : {};
-    parts.push(`tylko sale w budynku ${meta.building || ''} (${(meta.buildingRooms || []).length} sal)`);
-  }
   for (const [key, label] of Object.entries(labels)) {
     const values = state.criteria[key];
     if (!values.length) continue;
