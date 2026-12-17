@@ -61,6 +61,29 @@ function updaterFor(root, publicKey, responses, calls = []) {
 
 const MANIFEST_URL = 'https://example.invalid/v1/API.json';
 
+test('po wymianie aktualizatora pobiera nowe pliki tylko raz', async () => {
+  const f = fixture();
+  try {
+    const m = signedManifest([fileEntry('core.js', 'core')], {
+      additionalFiles: [fileEntry('nowy/a.py', 'kod')],
+    });
+    f.write('core.js', 'core');
+    f.write('.update-version', JSON.parse(m.text).version);
+    f.write('.update-applied.json', m.text);
+    const updater = updaterFor(f.root, m.publicKey, {
+      [MANIFEST_URL]: m.text,
+      'https://example.invalid/v1/core.js': 'core',
+      'https://example.invalid/v1/nowy/a.py': 'kod',
+    });
+    assert.equal((await updater.check()).available, true);
+    assert.equal((await updater.apply()).ok, true);
+    assert.equal(f.read('nowy/a.py'), 'kod');
+    assert.equal((await updater.check()).available, false);
+  } finally {
+    f.cleanup();
+  }
+});
+
 test('poprawny manifest pobiera pliki, tworzy .bak i zapisuje wersję', async () => {
   const f = fixture();
   try {

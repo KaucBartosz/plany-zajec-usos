@@ -108,7 +108,7 @@ const LOCAL = [
 function describe(relative, mode) {
   const full = path.join(ROOT, relative);
   if (!fs.existsSync(full)) throw new Error('Brak pliku: ' + relative);
-  const text = fs.readFileSync(full, 'utf8');
+  const text = fs.readFileSync(full, 'utf8').replace(/\r\n/g, '\n');
   return {
     path: relative,
     sha256: crypto.createHash('sha256').update(Buffer.from(text, 'utf8')).digest('hex'),
@@ -136,7 +136,9 @@ function main() {
     publishedAt: new Date().toISOString(),
     minRuntime: trust.minRuntime,
     base: baseUrl(),
-    files,
+    // Starszy klient potrafi jedynie wymienić istniejący aktualizator.
+    files: files.filter(f => f.path === 'aplikacja/src/main/update-core.js'),
+    additionalFiles: files.filter(f => f.path !== 'aplikacja/src/main/update-core.js'),
   };
   const sig = crypto.sign(null, Buffer.from(canonicalJson(unsigned), 'utf8'), privateKey)
     .toString('base64');

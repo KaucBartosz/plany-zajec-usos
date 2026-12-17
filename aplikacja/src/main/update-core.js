@@ -74,6 +74,13 @@ function parseManifest(text, publicKey) {
     valid = false;
   }
   if (!valid) throw new Error('Nieprawidłowy podpis manifestu');
+  if (unsigned.additionalFiles !== undefined) {
+    if (!Array.isArray(unsigned.additionalFiles) || !Array.isArray(unsigned.files)) {
+      throw new Error('Nieprawidłowa lista plików');
+    }
+    unsigned.files = unsigned.files.concat(unsigned.additionalFiles);
+    delete unsigned.additionalFiles;
+  }
   validate(unsigned);
   return unsigned;
 }
@@ -96,6 +103,12 @@ function createUpdater(options) {
   const stagedDir = path.join(root, '.update-new');
 
   function installedVersion() {
+    // Starszy klient zapisuje pełny manifest, choć instaluje tylko files.
+    // Najstarsze wydania nie przekazują localVersion.
+    try {
+      const applied = JSON.parse(fs.readFileSync(appliedFile, 'utf8'));
+      if (applied.additionalFiles) return localVersion || null;
+    } catch { /* Pierwszy start lub nieczytelny zapis. */ }
     try {
       return fs.readFileSync(versionFile, 'utf8').trim() || localVersion;
     } catch {
@@ -140,7 +153,6 @@ function createUpdater(options) {
     try {
       for (const file of manifest.files.filter((item) => item.mode === 'managed')) {
         const target = targetPath(root, file.path);
-        if (!fs.existsSync(target)) throw new Error('Brak pliku lokalnego: ' + file.path);
         const url = new URL(file.path, manifest.base).toString();
         const text = await fetchText(url);
         const buffer = Buffer.from(text, 'utf8');
@@ -162,7 +174,8 @@ function createUpdater(options) {
       for (const { target, destination } of staged) {
         const backup = target + '.bak';
         fs.rmSync(backup, { force: true });
-        fs.renameSync(target, backup);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        if (fs.existsSync(target)) fs.renameSync(target, backup);
         swapped.push(target);
         fs.renameSync(destination, target);
       }
@@ -176,8 +189,8 @@ function createUpdater(options) {
     } catch (error) {
       for (const target of swapped.reverse()) {
         const backup = target + '.bak';
+        fs.rmSync(target, { force: true });
         if (fs.existsSync(backup)) {
-          fs.rmSync(target, { force: true });
           fs.renameSync(backup, target);
         }
       }
