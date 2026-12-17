@@ -56,18 +56,52 @@ function loadChromium(root) {
 }
 
 async function fitPages(page) {
-  await page.evaluate((pageHeight) => {
+  await page.evaluate(({ pageWidth, pageHeight }) => {
     document.querySelectorAll('.pdf-page').forEach((sheet) => {
-      const plan = sheet.querySelector('.screen-plan');
-      if (!plan) return;
-      const height = plan.scrollHeight;
-      const scale = Math.min(1, pageHeight / height);
-      if (scale < 1) {
+      const entries = [...sheet.querySelectorAll('.section')]
+        .map((section) => ({ section, plan: section.querySelector('.screen-plan') }))
+        .filter((entry) => entry.plan);
+      if (!entries.length) return;
+
+      entries.forEach(({ section, plan }) => {
+        plan.style.width = '';
+        plan.style.transform = '';
+        plan.style.transformOrigin = '';
+        section.style.width = '';
+        section.style.height = '';
+        section.style.overflow = '';
+      });
+
+      const measure = (width) => {
+        entries.forEach(({ plan }) => { plan.style.width = `${width}px`; });
+        return entries.reduce((sum, { plan }) => sum + plan.scrollHeight, 0);
+      };
+      const fits = (width) => measure(width) * pageWidth / width <= pageHeight + 0.01;
+
+      let width = pageWidth;
+      if (!fits(pageWidth)) {
+        let lo = pageWidth;
+        let hi = pageWidth * 2;
+        for (let guard = 0; guard < 8 && !fits(hi); guard++) hi *= 2;
+        for (let step = 0; step < 16; step++) {
+          const mid = (lo + hi) / 2;
+          if (fits(mid)) hi = mid; else lo = mid;
+        }
+        width = Math.ceil(hi);
+      }
+
+      measure(width);
+      const scale = Math.min(1, pageWidth / width);
+      if (scale >= 1) return;
+      entries.forEach(({ section, plan }) => {
         plan.style.transformOrigin = 'top left';
         plan.style.transform = `scale(${scale})`;
-      }
+        section.style.width = `${Math.ceil(width * scale)}px`;
+        section.style.height = `${Math.ceil(plan.scrollHeight * scale)}px`;
+        section.style.overflow = 'hidden';
+      });
     });
-  }, PAGE_HEIGHT);
+  }, { pageWidth: PAGE_WIDTH, pageHeight: PAGE_HEIGHT });
 }
 
 async function exportPlan(root, payload, target) {
@@ -141,4 +175,4 @@ async function exportPlan(root, payload, target) {
   }
 }
 
-module.exports = { exportPlan, makeGroups, safeFileName };
+module.exports = { exportPlan, fitPages, makeGroups, safeFileName };
