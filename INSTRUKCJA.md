@@ -241,6 +241,42 @@ kodem 0, jeśli pozostałe plany pobrano poprawnie.
 
 ---
 
+## Kalendarz konkretnych spotkań
+
+W zakładce **Pobieranie danych** odśwież najpierw plany, następnie kliknij
+**Pobierz kalendarz spotkań**. Kalendarz ma osobny przycisk, bo pełne pobranie
+obejmuje kilkaset stron. Po przerwaniu ponów pobieranie w ciągu 24 godzin,
+żeby wykorzystać już zapisane strony. Niepełny zestaw nie zastępuje poprzedniego
+kalendarza. W zakładce **Plan** zaznacz **Zakres → wybrany dzień**.
+Lista zawiera tylko daty z zajęciami. Wyłącz filtr budynku 009, aby zobaczyć
+również pozostałe lokalizacje i zajęcia bez sali.
+
+Z wiersza poleceń, po zbudowaniu plan.json, uruchom kolejno
+
+~~~powershell
+python scripts/fetch_meetings.py --refresh
+python scripts/meetings.py
+~~~
+
+Bez flagi `--refresh` pierwszy skrypt uzupełnia tylko brakujące strony.
+Drugi działa lokalnie i korzysta z tabeli `lista_dat_spotkan` (także ukrytych
+wierszy) z każdej pary `zaj_cyk_id` i `gr_nr` znalezionej w planie.
+Uwzględnia cykle zapisane w konfiguracji grup. Nie wyszukuje grup spoza planów.
+
+- `html/calendar.json` zawiera daty i godziny, lokalizację każdego spotkania,
+  listę planów `group_keys`, liczbę zapisanych osób `enrolled` i limit
+  grupy `group_limit`, jeśli USOS je podaje. Limit grupy nie określa pojemności sali.
+  Pole `teacher_source` wskazuje spotkanie (`meeting`) lub grupę (`group`).
+  Brak sali przy spotkaniu pozostaje pusty.
+- `out/kolizje-daty.json` zawiera potencjalne konflikty. Pole `evidence`
+  rozróżnia zajętość zasobu (`resource`), prowadzącego z opisu grupy
+  (`group_teacher`) i zgodność samego numeru grupy (`group_number`).
+  Tę ostatnią kategorię pomijamy w ostrzeżeniach na ekranie. Do rozstrzygnięcia
+  faktycznej kolizji studentów potrzebne są informacje o zapisach.
+- `out/porownanie-tygodnia.json` porównuje parę zajęcia–grupa, datę, godziny
+  i salę z lokalnymi planami tygodniowymi po usunięciu powtórzeń specjalności.
+  Porównanie dotyczy tygodnia zapisanego w plikach przy budowie kalendarza.
+
 ## 5. Krok 2 — parsowanie
 
 Przed pierwszym parsowaniem pobierz oba zestawy przez `python scripts/fetch.py` oraz

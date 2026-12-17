@@ -24,6 +24,14 @@
         { "label": "PNG tygodniowe 009", "script": "shot_rooms.js", "exe": "node", "args": ["--week"] },
         { "label": "Kontrola jakości", "script": "verify.py", "exe": "python", "args": [] }
       ]
+    },
+    {
+      "id": "calendar",
+      "label": "Kalendarz spotkań",
+      "steps": [
+        { "label": "Terminy grup USOS", "script": "fetch_meetings.py", "exe": "python", "args": ["--refresh"] },
+        { "label": "Łączenie spotkań i kontrola kolizji", "script": "meetings.py", "exe": "python", "args": [] }
+      ]
     }
   ]
 }

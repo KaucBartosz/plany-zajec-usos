@@ -125,7 +125,7 @@ function phaseFinished(sender, code) {
     runStep(sender, next, 0);
     return;
   }
-  finish(sender, 0);
+  finish(sender, 0, { phase: phase.id });
 }
 
 function runStep(sender, phase, index) {
@@ -247,6 +247,10 @@ ipcMain.handle('print:run', async (_event, mode) => {
         return;
       }
       try {
+        if (!fs.existsSync(generated) && mode === 'groups') {
+          resolve({ ok: false, error: 'Brak zajęć weekendowych do wydruku.' });
+          return;
+        }
         if (path.resolve(generated) !== path.resolve(target)) {
           fs.mkdirSync(path.dirname(target), { recursive: true });
           fs.copyFileSync(generated, target);
@@ -264,6 +268,11 @@ ipcMain.handle('print:get', (_event, rel) => readPrintDataUrl(DATA_ROOT, rel));
 ipcMain.handle('fetch:start', (event) => {
   if (fetchProcess) return { started: false, error: 'Pobieranie już trwa.' };
   runPhases(event.sender, ['data', 'build']);
+  return { started: true };
+});
+ipcMain.handle('fetch:calendar', (event) => {
+  if (fetchProcess) return { started: false, error: 'Pobieranie już trwa.' };
+  runPhases(event.sender, ['calendar']);
   return { started: true };
 });
 ipcMain.handle('fetch:startBuild', (event) => {

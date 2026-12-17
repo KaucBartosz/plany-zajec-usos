@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('planerApi', {
   printPlan: (mode) => ipcRenderer.invoke('print:run', mode),
   listPrints: () => ipcRenderer.invoke('print:list'),
   getPrint: (rel) => ipcRenderer.invoke('print:get', rel),
+  startCalendar: () => ipcRenderer.invoke('fetch:calendar'),
   startFetch: () => ipcRenderer.invoke('fetch:start'),
   startBuild: () => ipcRenderer.invoke('fetch:startBuild'),
   cancelFetch: () => ipcRenderer.invoke('fetch:cancel'),

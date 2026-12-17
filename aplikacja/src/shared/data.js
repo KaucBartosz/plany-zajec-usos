@@ -81,15 +81,32 @@ function loadAll(rootDir) {
   const semesterPlan = readJson(path.join(root, 'plan.json'));
   const weekPlan = readJson(path.join(root, 'html', 'week', 'plan.json'));
   const weekPonPtPlan = readJson(path.join(root, 'html', 'week', 'plan-pon-pt.json'));
+  const calendar = readJson(path.join(root, 'html', 'calendar.json'));
+  const selected = {};
+  for (const [meetingIndex, row] of (calendar?.meetings || []).entries()) {
+    const details = [row.info];
+    if (row.enrolled != null) details.push('zapisani: ' + row.enrolled);
+    if (row.group_limit != null) details.push('limit grupy: ' + row.group_limit);
+    if (row.teacher_source === 'group') details.push('prowadzący według opisu grupy');
+    for (const key of row.group_keys) {
+      if (!semesterPlan?.[key]) continue;
+      selected[key] ??= { label: semesterPlan[key].label, rows: [] };
+      selected[key].rows.push({ ...row, meetingIndex, info: details.filter(Boolean).join(' · ') });
+    }
+  }
+  const dated = flatten(selected, 'calendar');
   const semester = flatten(semesterPlan, 'semester');
   const week = flatten(weekPlan, 'week');
   const weekPonPt = flatten(weekPonPtPlan, 'week');
   const status = readJson(path.join(root, 'out', 'stan.json')) || {};
 
   return {
-    entries: [...semester.entries, ...week.entries, ...weekPonPt.entries],
-    groups: [...semester.groups, ...week.groups, ...weekPonPt.groups],
+    entries: [...semester.entries, ...week.entries, ...weekPonPt.entries, ...dated.entries],
+    groups: [...semester.groups, ...week.groups, ...weekPonPt.groups, ...dated.groups],
     meta: {
+      calendarAlerts: calendar?.alerts || {},
+      calendarBuilt: calendar?.built || '',
+      calendarDates: [...new Set(dated.entries.map((entry) => entry.date))].sort(),
       semesterAvailable: Boolean(semesterPlan),
       weekAvailable: Boolean(weekPlan) || Boolean(weekPonPtPlan),
       semesterCount: semester.entries.length,

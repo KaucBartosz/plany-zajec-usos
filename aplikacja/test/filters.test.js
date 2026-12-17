@@ -140,3 +140,10 @@ test('smoke test na realnym plan.json', () => {
     assert.ok(weekRows.some((row) => row.day === 'Poniedziałek'));
   }
 });
+
+test('kalendarz wymaga wskazania dnia i nie miesza tygodni', () => {
+  const rows = [entry({ source: 'calendar', date: '2026-12-14' }),
+    entry({ source: 'calendar', date: '2026-12-21' }), entry({ source: 'week' })];
+  assert.deepEqual(filters.filterEntries(rows, { source: 'calendar' }), []);
+  assert.deepEqual(filters.filterEntries(rows, { source: 'calendar', date: '2026-12-14' }), [rows[0]]);
+});

@@ -35,6 +35,8 @@ const MANAGED = [
   'scripts/config_default.py',
   'scripts/css.py',
   'scripts/fetch.py',
+  'scripts/fetch_meetings.py',
+  'scripts/meetings.py',
   'scripts/fetch_week_pon_pt.py',
   'scripts/groups_default.py',
   'scripts/make_manifest.js',

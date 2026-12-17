@@ -126,6 +126,9 @@ def find_conflicts(plan, source='semester', room_map=None):
                     'start': start, 'end': end, 'ident': ident, 'meeting': meeting, 'uid': uid,
                     'course': norm(row.get('course')), 'code': norm(row.get('code')),
                     'group_key': group_key, 'group': number,
+                    'class_id': row.get('class_id', ''), 'room': room,
+                    'teacher': norm(row.get('teacher')), 'teacher_source': row.get('teacher_source', ''),
+                    'group_keys': row.get('group_keys', [group_key]),
                     'week': week_signature(row), 'source': source,
                 })
 
@@ -149,11 +152,20 @@ def find_conflicts(plan, source='semester', room_map=None):
                 if signature in seen:
                     continue
                 seen.add(signature)
+                fields = ('course', 'code', 'class_id', 'group_key', 'group_keys', 'group',
+                          'start', 'end', 'room', 'teacher', 'teacher_source')
+                evidence = 'resource'
+                if kind == 'grupa' and (not first['class_id'] or first['class_id'] != second['class_id']):
+                    evidence = 'group_number'
+                elif kind == 'prowadzący' and any(
+                        item['teacher_source'] == 'group' for item in (first, second)):
+                    evidence = 'group_teacher'
                 conflicts.append({
+                    'evidence': evidence,
                     'kind': kind, 'place': place, 'day': day, 'date': date, 'source': source,
                     'start': max(first['start'], second['start']), 'end': min(first['end'], second['end']),
-                    'a': {k: first[k] for k in ('course', 'code', 'group_key', 'group', 'start', 'end')},
-                    'b': {k: second[k] for k in ('course', 'code', 'group_key', 'group', 'start', 'end')},
+                    'a': {k: first[k] for k in fields},
+                    'b': {k: second[k] for k in fields},
                 })
     return (sorted(conflicts, key=lambda c: (c['source'], c['kind'], c['place'], c['day'], c['start'])),
             skipped)
@@ -180,7 +192,7 @@ def format_report(conflicts, skipped=0):
     if skipped:
         lines.append('')
         lines.append(f'Pominięto {skipped} wpisów: brak godziny, terminy niestandardowe '
-                     'albo weekend w planie semestralnym (daty zjazdów nie są w USOS).')
+                     'albo weekend w planie semestralnym (daty sprawdź w kalendarzu spotkań).')
     return '\n'.join(lines)
 
 

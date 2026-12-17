@@ -124,8 +124,8 @@ th { font-size: 11.5px; text-transform: uppercase; color: var(--muted); }
 .fetch-panel { max-width: 900px; margin: 0 auto; padding: 24px 20px; }
 .fetch-panel h2 { margin: 0 0 6px; font-size: 19px; }
 .hint { margin: 0 0 16px; color: var(--muted); }
-#start-fetch { padding: 9px 16px; border: 0; border-radius: 4px; background: var(--accent); color: #fff; cursor: pointer; font: inherit; }
-#start-fetch:disabled { background: #9aa3ae; cursor: default; }
+#start-calendar, #start-fetch { padding: 9px 16px; border: 0; border-radius: 4px; background: var(--accent); color: #fff; cursor: pointer; font: inherit; }
+#start-calendar:disabled, #start-fetch:disabled { background: #9aa3ae; cursor: default; }
 .stop-fetch { margin-left: 8px; padding: 9px 16px; border: 1px solid var(--accent); border-radius: 4px; background: #fff; color: var(--accent); cursor: pointer; font: inherit; }
 .stop-fetch:disabled { border-color: #cbd2da; color: #9aa3ae; cursor: default; }
 .progress-track { height: 16px; margin: 18px 0 8px; border: 1px solid var(--line); border-radius: 8px; background: #e9edf2; overflow: hidden; }
@@ -184,3 +184,11 @@ th { font-size: 11.5px; text-transform: uppercase; color: var(--muted); }
 .lightbox-bar button { padding: 6px 12px; border: 1px solid var(--accent); border-radius: 4px; background: #fff; color: var(--accent); cursor: pointer; font: inherit; white-space: nowrap; }
 .lightbox-image { padding: 14px; overflow: auto; text-align: center; color: var(--muted); }
 .lightbox-image img { display: block; width: auto; max-width: 100%; height: auto; max-height: 84vh; margin: 0 auto; }
+
+#calendar-date { width: 100%; padding: 6px; margin: 4px 0; border: 1px solid var(--line); border-radius: 4px; font: inherit; }
+.calendar-stamp { display: block; color: var(--muted); margin-bottom: 6px; }
+
+.calendar-warnings { padding: 8px 12px; margin-bottom: 12px; background: #fff5dc; color: #694004; border-left: 3px solid #c48321; }
+.calendar-warnings summary { cursor: pointer; font-weight: 600; }
+.calendar-warnings ul { margin: 8px 0; padding-left: 18px; }
+.calendar-warnings li + li { margin-top: 6px; }

@@ -2,7 +2,7 @@
 
 const {
   DAY_ORDER, FIELD_KEYS, DEFAULT_VISIBLE,
-  filterEntries, sortEntries, collectOptions, parseGroupKey,
+  filterEntries, sortEntries, collectOptions, parseGroupKey, timeValue,
 } = window.PlanFilters;
 const { groupEntriesByGroup, groupEntriesByPlan, groupEntriesByRoom } = window.PlanerViews;
 
@@ -69,7 +69,8 @@ function applySettings() {
     state.criteria[key] = Array.isArray(raw[key])
       ? raw[key].filter((value) => typeof value === 'string') : [];
   }
-  if (raw.source === 'semester' || raw.source === 'week') state.criteria.source = raw.source;
+  if (typeof raw.date === 'string') state.criteria.date = raw.date;
+  if (['semester', 'week', 'calendar'].includes(raw.source)) state.criteria.source = raw.source;
   state.criteria.studyType = typeof raw.studyType === 'string' ? raw.studyType : '';
   state.criteria.weekendOnly = Boolean(raw.weekendOnly);
   state.criteria.only009 = raw.only009 !== false;
@@ -199,10 +200,26 @@ function renderFilters() {
     return `<label class="opt"><input type="radio" name="source" value="${value}"${checked}> <span>${label}</span></label>`;
   };
 
+  let calendar = '';
+  if (meta.calendarDates?.length) {
+    calendar = sourceRadio('calendar', 'wybrany dzień');
+    if (state.criteria.source === 'calendar') {
+      const options = meta.calendarDates.map((date) => {
+        const label = new Date(date + 'T12:00:00').toLocaleDateString('pl-PL',
+          { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+        return '<option value="' + escapeHtml(date) + '"' +
+          (date === state.criteria.date ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
+      });
+      calendar += '<select id="calendar-date" aria-label="Dzień zajęć">' + options.join('') +
+        '</select><small class="calendar-stamp">Kalendarz z ' +
+        escapeHtml(meta.calendarBuilt.slice(0, 16).replace('T', ' ')) + '</small>';
+    }
+  }
+
   $('#filtry').innerHTML = `
     <button type="button" id="wyczysc" class="clear">Wyczyść filtry</button>
     ${section('source', 'Zakres',
-      sourceRadio('semester', 'cały semestr') + sourceRadio('week', 'ten tydzień') +
+      sourceRadio('semester', 'cały semestr') + sourceRadio('week', 'ten tydzień') + calendar +
       `<label class="opt"><input type="checkbox" id="only-009"${state.criteria.only009 ? ' checked' : ''}> <span>tylko sale w budynku ${escapeHtml(meta.building)} (${meta.buildingRooms.length} sal)</span></label>`)}
     ${section('study', 'Tryb studiów', [
       ['', 'wszyscy (SJ + NJ)'],
@@ -379,7 +396,7 @@ function renderGroupCards(groups) {
     const total = group.days.reduce((sum, day) => sum + day.rows.reduce((n, row) => n + row.length, 0), 0);
     const key = `group:${group.key}`;
     const title = group.key.replace(/^NJ-/, 'N-').replace(/^SJ-/, 'S-');
-    const kicker = [meta.faculty, meta.semester,
+    const kicker = [meta.faculty, state.criteria.source === 'calendar' ? state.criteria.date : meta.semester,
       group.week ? `tydzień ${group.week}` : ''].filter(Boolean).join(' · ');
     const days = group.days.map((day) => `<div class="g-daycol">
       <div class="g-dayhead">${escapeHtml(day.day)}</div>
@@ -393,6 +410,24 @@ function renderGroupCards(groups) {
       <div class="group-plan"><div class="g-days">${days}</div></div>
     </details>`;
   }).join('');
+}
+
+function calendarWarnings(entries) {
+  if (state.criteria.source !== 'calendar') return '';
+  const alerts = state.data.meta.calendarAlerts[state.criteria.date] || [];
+  const matches = (side) => entries.some((entry) =>
+    entry.class_id === side.class_id && entry.group === side.group &&
+    timeValue(entry.start) === side.start && timeValue(entry.end) === side.end);
+  const items = alerts.filter((alert) => matches(alert.a) || matches(alert.b));
+  if (!items.length) return '';
+  const describe = (side) => side.course + ' (' + side.group_keys.join(', ') + ', gr. ' + side.group + ')';
+  const lines = items.map((alert) => {
+    const source = alert.evidence === 'group_teacher' ? ' · prowadzący przypisany do grupy' : '';
+    return '<li><b>' + escapeHtml(alert.time + ' · ' + alert.place) + '</b> ' +
+      escapeHtml(describe(alert.a) + ' / ' + describe(alert.b) + source) + '</li>';
+  });
+  return '<details class="calendar-warnings"><summary>Możliwe kolizje sal lub prowadzących (' +
+    items.length + ')</summary><ul>' + lines.join('') + '</ul></details>';
 }
 
 function renderResults() {
@@ -413,8 +448,12 @@ function renderResults() {
   } else {
     content = renderTable(entries);
   }
-  $('#wyniki').innerHTML = `<p class="count">Znaleziono ${entries.length} ${zajeciaLabel(entries.length)}.</p>` +
-    (content || '<p class="empty">Brak zajęć dla wybranych kryteriów.</p>');
+  const calendar = state.criteria.source === 'calendar';
+  const dateLabel = calendar ? escapeHtml(state.criteria.date) + ' · ' : '';
+  const count = calendar ? new Set(entries.map((entry) => entry.meetingIndex)).size : entries.length;
+  const copies = count === entries.length ? '' : ' Wpisy w planach: ' + entries.length + '.';
+  $('#wyniki').innerHTML = `<p class="count">${dateLabel}Znaleziono ${count} ${zajeciaLabel(count)}.${copies}</p>` +
+    calendarWarnings(entries) + (content || '<p class="empty">Brak zajęć dla wybranych kryteriów.</p>');
 }
 
 function toggle(list, value, checked) {
@@ -454,6 +493,9 @@ document.addEventListener('change', (event) => {
   } else if (target.dataset.visible) {
     if (target.checked) state.visible.add(target.dataset.visible);
     else state.visible.delete(target.dataset.visible);
+    renderResults();
+  } else if (target.id === 'calendar-date') {
+    state.criteria.date = target.value;
     renderResults();
   } else if (target.name === 'source') {
     // Zmiana zakresu nie czyści pozostałych kryteriów.
@@ -508,7 +550,7 @@ document.addEventListener('click', (event) => {
   }
   if (event.target.id !== 'wyczysc') return;
   state.criteria = {
-    source: state.criteria.source, studyType: '', teachers: [], years: [],
+    source: state.criteria.source, date: state.criteria.date, studyType: '', teachers: [], years: [],
     groupKeys: [], groupNumbers: [], days: [], types: [], weekendOnly: false, only009: true, query: '',
   };
   setQuery('');
@@ -527,6 +569,12 @@ async function load() {
   }
   try {
     state.data = await window.planerApi.loadData();
+    const dates = state.data.meta.calendarDates || [];
+    if (!dates.length && state.criteria.source === 'calendar') state.criteria.source = 'semester';
+    if (!dates.includes(state.criteria.date)) {
+      const today = new Date().toLocaleDateString('sv-SE');
+      state.criteria.date = dates.find((date) => date >= today) || dates.at(-1) || '';
+    }
     const { semesterCount, weekCount, dataFetchedAt, buildFinishedAt } = state.data.meta;
     const changes = state.data.meta.changes || [];
     let statusText = `Dane: ${semesterCount} zajęć w semestrze, ${weekCount} w bieżącym tygodniu.`;
@@ -581,7 +629,7 @@ function setProgress(current, total, label) {
 async function startFetchMode(start) {
   if (fetchRunning) return;
   fetchRunning = true;
-  $('#start-fetch').disabled = true;
+  $('#start-calendar').disabled = $('#start-fetch').disabled = true;
   $('#ponow-wydruki').disabled = true;
   $('#stop-fetch').disabled = false;
   $('#fetch-log').textContent = '';
@@ -595,14 +643,14 @@ async function startFetchMode(start) {
     if (!result.started) {
       appendLog(result.error || 'Nie udało się rozpocząć pobierania.', 'error');
       fetchRunning = false;
-      $('#start-fetch').disabled = false;
+      $('#start-calendar').disabled = $('#start-fetch').disabled = false;
       $('#stop-fetch').disabled = true;
       $('#ponow-wydruki').disabled = false;
     }
   } catch (error) {
     appendLog(error.message, 'error');
     fetchRunning = false;
-    $('#start-fetch').disabled = false;
+    $('#start-calendar').disabled = $('#start-fetch').disabled = false;
     $('#stop-fetch').disabled = true;
     $('#ponow-wydruki').disabled = false;
   }
@@ -636,7 +684,7 @@ if (window.planerApi) {
 
   window.planerApi.onFetchDone(async (result) => {
     fetchRunning = false;
-    $('#start-fetch').disabled = false;
+    $('#start-calendar').disabled = $('#start-fetch').disabled = false;
     $('#stop-fetch').disabled = true;
     const bar = $('#progress-bar');
     bar.classList.remove('indeterminate');
@@ -650,7 +698,8 @@ if (window.planerApi) {
       await load();
     } else if (result.code === 0) {
       bar.style.width = '100%';
-      $('#progress-label').textContent = result.noChanges
+      $('#progress-label').textContent = result.phase === 'calendar'
+        ? 'Kalendarz spotkań i raport kolizji odświeżone.' : result.noChanges
         ? 'Brak nowych danych.' : 'Zakończono. Dane i wydruki odświeżone.';
       $('#ponow-wydruki').disabled = false;
       await load();
@@ -662,6 +711,8 @@ if (window.planerApi) {
   });
 }
 
+$('#start-calendar').addEventListener('click', () =>
+  startFetchMode(() => window.planerApi.startCalendar()));
 $('#start-fetch').addEventListener('click', startFetch);
 $('#ponow-wydruki').addEventListener('click', startBuild);
 $('#stop-fetch').addEventListener('click', async () => {
@@ -686,6 +737,7 @@ function filterSummary() {
   const parts = [];
   if (state.criteria.studyType === 'stacjonarne') parts.push('SJ — stacjonarne');
   if (state.criteria.studyType === 'niestacjonarne') parts.push('NJ — niestacjonarne');
+  if (state.criteria.source === 'calendar') parts.push(state.criteria.date);
   if (state.criteria.source === 'week') parts.push('bieżący tydzień');
   if (state.criteria.weekendOnly) parts.push('tylko weekend');
   if (state.criteria.only009) {
@@ -751,7 +803,7 @@ function buildExportPayload() {
   const meta = state.data ? state.data.meta : {};
   return {
     view: state.view,
-    kicker: [meta.faculty, meta.semester, summary].filter(Boolean).join(' · '),
+    kicker: [meta.faculty, state.criteria.source === 'calendar' ? '' : meta.semester, summary].filter(Boolean).join(' · '),
     visible: [...state.visible],
     sections,
   };

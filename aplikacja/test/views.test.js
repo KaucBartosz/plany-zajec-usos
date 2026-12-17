@@ -187,3 +187,13 @@ test('zbieżna nazwa i godzina nie łączą różnych zajęć USOS', () => {
   ]);
   assert.equal(group.days[0].rows.flat().length, 2);
 });
+
+test('kalendarz zachowuje prowadzącego każdej równoległej grupy', () => {
+  const common = { source: 'calendar', date: '2026-12-17', class_id: '17' };
+  const [group] = views.groupEntriesByGroup([
+    entry({ ...common, group: '1', teacher: 'Anna', teacher_ids: ['1'] }),
+    entry({ ...common, group: '2', teacher: 'Jan', teacher_ids: ['2'] }),
+  ]);
+  assert.deepEqual(group.days[0].rows.flat().map((r) => [r.locations[0].groups, r.teachers]),
+    [[['1'], ['Anna']], [['2'], ['Jan']]]);
+});

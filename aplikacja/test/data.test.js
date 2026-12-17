@@ -51,3 +51,17 @@ test('aktywne BUILDING_ROOMS w config.py wygrywa z domyślnym', (t) => {
   assert.equal(data.meta.building, '009');
   assert.deepEqual(data.meta.buildingRooms, ['301', '302']);
 });
+
+test('jedno spotkanie jest dostępne w obu planach bez zmiany liczników tygodnia', (t) => {
+  const root = fixture();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(root, 'plan.json'), JSON.stringify({ 'SJ-I': {}, 'SJ-II': {} }));
+  fs.mkdirSync(path.join(root, 'html'));
+  fs.writeFileSync(path.join(root, 'html/calendar.json'), JSON.stringify({
+    meetings: [{ group_keys: ['SJ-I', 'SJ-II'], date: '2026-12-17' }],
+  }));
+  const { entries, meta } = loadAll(root);
+  assert.deepEqual(entries.map((x) => x.groupKey), ['SJ-I', 'SJ-II']);
+  assert.deepEqual(meta.calendarDates, ['2026-12-17']);
+  assert.equal(meta.weekCount, 0);
+});

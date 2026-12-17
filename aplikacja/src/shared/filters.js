@@ -88,7 +88,7 @@
     const types = asSet(c.types);
     const studyType = String(c.studyType || '');
     const query = norm(c.query);
-    const source = c.source === 'week' ? 'week' : 'semester';
+    const source = ['calendar', 'week'].includes(c.source) ? c.source : 'semester';
     const weekendOnly = Boolean(c.weekendOnly);
     const building = String(options.building || '');
     const buildingRooms = asSet(options.buildingRooms);
@@ -97,6 +97,7 @@
 
     return (entries || []).filter((entry) => {
       if (entry.source !== source) return false;
+      if (source === 'calendar' && (!c.date || entry.date !== c.date)) return false;
       if (weekendOnly && !WEEKEND.includes(entry.day)) return false;
       if (years.size && !years.has(String(entry.year || ''))) return false;
       if (groupKeys.size && !groupKeys.has(String(entry.groupKey || ''))) return false;
@@ -158,6 +159,7 @@
     FIELD_KEYS,
     DEFAULT_VISIBLE,
     parseGroupKey,
+    timeValue,
     filterEntries,
     resolveRoomWithVariants,
     sortEntries,

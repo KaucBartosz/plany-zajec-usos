@@ -10,10 +10,10 @@ const pipeline = JSON.parse(fs.readFileSync(path.join(root, 'scripts/pipeline.js
 const { MANAGED, LOCAL } = require(path.join(root, 'scripts/make_manifest.js'));
 const steps = pipeline.phases.flatMap((phase) => phase.steps);
 
-test('przebieg ma dwie fazy: dane i wydruki', () => {
-  assert.deepEqual(pipeline.phases.map((phase) => phase.id), ['data', 'build']);
+test('dane i wydruki oraz niezależny kalendarz', () => {
+  assert.deepEqual(pipeline.phases.map((phase) => phase.id), ['data', 'build', 'calendar']);
   assert.deepEqual(pipeline.phases.map((phase) => phase.label),
-    ['Pobieranie danych', 'Wydruki']);
+    ['Pobieranie danych', 'Wydruki', 'Kalendarz spotkań']);
 });
 
 test('faza danych pobiera i parsuje, faza wydruków buduje PDF', () => {
