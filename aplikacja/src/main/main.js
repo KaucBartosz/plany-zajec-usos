@@ -255,15 +255,46 @@ ipcMain.handle('db:reset', async (event) => {
   runPhases(event.sender, ['reset']);
   return { started: true };
 });
-ipcMain.handle('export:run', async (_event, payload) => {
+ipcMain.handle('export:run', async (event, payload) => {
   try {
-    return { ok: true, ...(await exportPlan(DATA_ROOT, payload)) };
+    const formats = payload.formats || ['pdf', 'png'];
+    const wantsPdf = formats.includes('pdf');
+    const wantsPng = formats.includes('png');
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const base = `plan-${payload.view || 'widok'}-${stamp}`;
+    let target;
+    if (wantsPdf && !wantsPng) {
+      const { canceled, filePath } = await dialog.showSaveDialog(
+        BrowserWindow.fromWebContents(event.sender), {
+          title: 'Zapisz plan jako PDF',
+          defaultPath: path.join(app.getPath('documents'), `${base}.pdf`),
+          filters: [{ name: 'PDF', extensions: ['pdf'] }],
+        });
+      if (canceled || !filePath) return { ok: false, cancelled: true };
+      target = { type: 'file', path: /\.pdf$/i.test(filePath) ? filePath : `${filePath}.pdf` };
+    } else {
+      const { canceled, filePaths } = await dialog.showOpenDialog(
+        BrowserWindow.fromWebContents(event.sender), {
+          title: 'Wybierz folder na eksport',
+          properties: ['openDirectory', 'createDirectory'],
+        });
+      if (canceled || !filePaths || !filePaths[0]) return { ok: false, cancelled: true };
+      target = { type: 'dir', path: filePaths[0] };
+    }
+    return { ok: true, ...(await exportPlan(DATA_ROOT, payload, target)) };
   } catch (error) {
     return { ok: false, error: error.message };
   }
 });
-ipcMain.handle('export:openDir', () =>
-  shell.openPath(path.join(DATA_ROOT, 'out', 'eksport')));
+ipcMain.handle('export:reveal', (_event, file) => {
+  if (file && fs.existsSync(file)) shell.showItemInFolder(file);
+  return true;
+});
+ipcMain.handle('print:current', (event) => new Promise((resolve) => {
+  event.sender.print({ silent: false, printBackground: true }, (success, reason) => {
+    resolve({ ok: success, error: success ? undefined : reason });
+  });
+}));
 ipcMain.handle('print:run', async (_event, mode) => {
   const spec = PRINTS[mode];
   if (!spec) return { ok: false, error: 'Nieznany wydruk.' };
