@@ -73,22 +73,11 @@ th { font-size: 11.5px; text-transform: uppercase; color: var(--muted); }
 .view-card > summary { padding: 9px 12px; background: #eef2f6; font-size: 14px; cursor: pointer; }
 .view-card > summary::marker { color: var(--muted); }
 .view-card > summary small { margin-left: 8px; color: var(--muted); font-weight: normal; font-size: 12px; }
-.card-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; padding: 11px; }
-.card-day { min-width: 0; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
-.card-day h3 { margin: 0; padding: 6px 8px; background: #f7f9fb; font-size: 12.5px; }
-.ev-list { margin: 0; padding: 6px 8px 9px 22px; }
-.ev { margin: 0 0 6px; font-size: 12.5px; line-height: 1.4; }
-.ev-time { display: inline-block; margin-right: 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ev-course { margin-right: 5px; }
-.ev-tag { display: inline-block; margin-right: 5px; padding: 0 4px; border-radius: 2px; background: #eef2f6; color: var(--muted); font-size: 11px; }
-.ev-meta { margin-right: 5px; color: #374151; }
-.ev-teacher { display: block; color: var(--muted); font-size: 11.5px; }
-.ev-note { color: var(--muted); font-size: 11.5px; }
-.ev-plan { display: inline-block; margin-right: 5px; padding: 0 4px; border-left: 3px solid var(--accent); color: var(--accent); font-size: 11px; font-weight: 600; }
-.ev-merged .ev-time { display: block; margin: 0 0 3px; }
-.ev-merged-line { margin: 1px 0; }
+/* Wspólny układ kart grup i sal */
+.room-card .g-days { flex-wrap: wrap; }
+.room-card .g-daycol { flex: 1 1 185px; }
+.room-assignment + .room-assignment { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--line); }
 
-/* Karty grup — układ z wydruku grup-weekend (Grupa N-III.png) */
 .group-card > summary { padding: 12px 14px; }
 .g-kicker { color: var(--accent); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; }
 .group-card h1 { margin: 3px 0; font-size: 19px; }

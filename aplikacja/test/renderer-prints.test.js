@@ -277,3 +277,23 @@ test('Przerwij pobieranie odblokowuje przycisk po odrzuceniu IPC', async () => {
   assert.equal(stop.disabled, false);
   assert.equal(label.textContent, 'Przerwanie nie udało się.');
 });
+
+test('plansza sali używa układu kart grup i zachowuje szczegóły wspólnego terminu', async () => {
+  const h = makeHarness();
+  await h.flush();
+  const views = require('../src/shared/views');
+  const base = { room: '205, bud. 009', groupKey: 'SJ-I', day: 'Wtorek', start: '8:00',
+    end: '9:30', type: 'LAB', group: '1', course: 'Statystyka', teacher: 'Anna Nowak' };
+  const rooms = views.groupEntriesByRoom([base,
+    { ...base, group: '2', teacher: 'Jan Kowalski', course: 'Test <A>' }]);
+  vm.runInContext("state.visible.add('teacher').add('group')", h.context);
+  const html = h.context.renderPlanCards(rooms, 'room');
+  assert.match(html, /group-card room-card/);
+  assert.match(html, /Sala 205 <span>bud. 009/);
+  assert.match(html, /g-dayhead">Wtorek/);
+  assert.match(html, /g-event acc-LAB/);
+  assert.equal(html.match(/8:00–9:30/g).length, 1);
+  assert.match(html, /Statystyka.*gr\. 1.*Anna Nowak.*Test &lt;A&gt;.*gr\. 2.*Jan Kowalski/s);
+  vm.runInContext("state.visible.delete('teacher')", h.context);
+  assert.doesNotMatch(h.context.renderPlanCards(rooms, 'room'), /Anna Nowak|Jan Kowalski/);
+});

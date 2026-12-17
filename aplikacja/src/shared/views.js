@@ -332,7 +332,7 @@
       entries,
       roomOf,
       (entry, key) => key || 'Brak sali (—)',
-      () => ({}),
+      (entry) => ({ week: formatWeekRange(entry.groupTitle || '') }),
     ).map((room) => ({
       ...room,
       days: room.days.map((day) => ({

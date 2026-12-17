@@ -279,59 +279,28 @@ function renderTable(entries) {
   }).join('');
 }
 
-function eventLine(entry, badge) {
-  const pieces = [];
-  const add = (key, html) => {
-    if (state.visible.has(key)) pieces.push(html);
-  };
-  add('time', `<span class="ev-time">${escapeHtml(fieldValue(entry, 'time'))}</span>`);
-  add('course', `<b class="ev-course">${escapeHtml(fieldValue(entry, 'course'))}</b>`);
-  add('type', `<span class="ev-tag">${escapeHtml(fieldValue(entry, 'type'))}</span>`);
-  add('group', `<span class="ev-meta">gr. ${escapeHtml(fieldValue(entry, 'group'))}</span>`);
-  add('room', `<span class="ev-meta">${escapeHtml(fieldValue(entry, 'room'))}</span>`);
-  add('teacher', `<span class="ev-teacher">${escapeHtml(fieldValue(entry, 'teacher'))}</span>`);
-  add('code', `<span class="ev-meta">${escapeHtml(fieldValue(entry, 'code'))}</span>`);
-  add('event', `<span class="ev-note">${escapeHtml(fieldValue(entry, 'event'))}</span>`);
-  add('note', `<span class="ev-note">${escapeHtml(fieldValue(entry, 'note'))}</span>`);
-  add('info', `<span class="ev-note">${escapeHtml(fieldValue(entry, 'info'))}</span>`);
-  return `<li class="ev">${badge || ''}${pieces.join('')}</li>`;
-}
+const accents = ['WYK', 'LAB', 'KON', 'SEM', 'PRZ'];
 
-// Jeden blok = jedna pora w sali. Linie szczegółów są już scalone w views.js.
-function mergedEventLine(entry, badge) {
+function roomSlotHtml(slot) {
   const show = (key) => state.visible.has(key);
-  const head = show('time')
-    ? `<span class="ev-time">${escapeHtml(`${entry.start || '—'}–${entry.end || '—'}`)}</span>`
-    : '';
-  const showNotes = show('note') || show('event');
-  const lines = entry.lines.map((line) => {
-    const parts = [];
-    if (show('type') && line.type) parts.push(`<b class="ev-tag">${escapeHtml(line.type)}</b>`);
-    if (show('course') && line.courses.length) parts.push(`<b class="ev-course">${escapeHtml(line.courses.join(', '))}</b>`);
-    if (show('code') && line.codes.length) parts.push(`<span class="ev-meta">${escapeHtml(line.codes.join(', '))}</span>`);
-    if (show('group') && line.groups.length) parts.push(`<span class="ev-meta">gr. ${escapeHtml(line.groups.join(', '))}</span>`);
-    if (line.tags.length) parts.push(`<span class="ev-meta">${escapeHtml(line.tags.join(' · '))}</span>`);
-    if (show('teacher')) parts.push(`<span class="ev-teacher">${escapeHtml(line.teacher || '—')}</span>`);
-    if (showNotes && line.note.length) parts.push(`<span class="ev-note">(${escapeHtml(line.note.join('; '))})</span>`);
-    return `<div class="ev-merged-line">${parts.join('')}</div>`;
+  const types = new Set(slot.lines.map((line) => line.type));
+  const accent = types.size > 1 ? ' acc-MIX' : accents.includes(slot.type) ? ' acc-' + slot.type : '';
+  const time = show('time') ? '<div class="g-time">' + escapeHtml(fieldValue(slot, 'time')) + '</div>' : '';
+  const lines = slot.lines.map((line) => {
+    const meta = [];
+    if (show('type') && line.type) meta.push('<b>' + escapeHtml(line.type) + '</b>');
+    if (show('group') && line.groups.length) meta.push('gr. ' + escapeHtml(line.groups.join(', ')));
+    if (line.tags.length) meta.push(escapeHtml(line.tags.join(', ')));
+    if (show('code') && line.codes.length) meta.push(escapeHtml(line.codes.join(', ')));
+    if ((show('note') || show('event')) && line.note.length) meta.push(escapeHtml(line.note.join(', ')));
+    const course = show('course') && line.courses.length
+      ? '<div class="g-course">' + escapeHtml(line.courses.join(', ')) + '</div>' : '';
+    const teacher = show('teacher')
+      ? '<div class="g-teacher">' + escapeHtml(line.teacher || '—') + '</div>' : '';
+    return '<div class="room-assignment">' + course +
+      '<div class="g-meta">' + meta.join(' · ') + '</div>' + teacher + '</div>';
   }).join('');
-  return `<li class="ev ev-merged">${badge || ''}${head}${lines}</li>`;
-}
-
-function renderCards(groups, badgeOf, keyPrefix) {
-  return groups.map((group) => {
-    const total = group.days.reduce((sum, day) => sum + day.entries.length, 0);
-    const key = `${keyPrefix}:${group.key}`;
-    return `<details class="view-card" data-card="${escapeHtml(key)}"${state.closedCards.has(key) ? '' : ' open'}>
-      <summary>${escapeHtml(group.label)} <small>${escapeHtml(group.key)} · ${total} zajęć</small></summary>
-      <div class="card-days">${group.days.map((day) => `
-        <div class="card-day"><h3>${escapeHtml(day.day)}</h3>
-          <ul class="ev-list">${day.entries.map((entry) =>
-            (entry.merged ? mergedEventLine(entry, badgeOf && badgeOf(entry))
-              : eventLine(entry, badgeOf && badgeOf(entry)))).join('')}</ul>
-        </div>`).join('')}</div>
-    </details>`;
-  }).join('');
+  return '<article class="g-event' + accent + '">' + time + lines + '</article>';
 }
 
 // --- Karty grup w układzie wydruku grup-weekend ---------------------------
@@ -361,7 +330,6 @@ function groupTeacherHtml(event, inline) {
 }
 
 function groupRowsHtml(rows, yearGroupCount) {
-  const accents = ['WYK', 'LAB', 'KON', 'SEM', 'PRZ'];
   return rows.map((row) => {
     if (row.length === 1) {
       const e = row[0];
@@ -390,22 +358,29 @@ function groupRowsHtml(rows, yearGroupCount) {
   }).join('');
 }
 
-function renderGroupCards(groups) {
-  const meta = state.data ? state.data.meta : {};
-  return groups.map((group) => {
-    const total = group.days.reduce((sum, day) => sum + day.rows.reduce((n, row) => n + row.length, 0), 0);
-    const key = `group:${group.key}`;
-    const title = group.key.replace(/^NJ-/, 'N-').replace(/^SJ-/, 'S-');
-    const kicker = [meta.faculty, state.criteria.source === 'calendar' ? state.criteria.date : meta.semester,
-      group.week ? `tydzień ${group.week}` : ''].filter(Boolean).join(' · ');
-    const days = group.days.map((day) => `<div class="g-daycol">
-      <div class="g-dayhead">${escapeHtml(day.day)}</div>
-      <div class="g-daybody">${groupRowsHtml(day.rows, group.yearGroupCount)}</div>
-    </div>`).join('');
-    return `<details class="view-card group-card" data-card="${escapeHtml(key)}"${
+function renderPlanCards(cards, kind) {
+  const room = kind === 'room';
+  const { meta } = state.data;
+  return cards.map((card) => {
+    const key = kind + ':' + card.key;
+    const total = card.days.reduce((n, day) => n + (room ? day.entries.length :
+      day.rows.reduce((count, row) => count + row.length, 0)), 0);
+    const groupTitle = card.key.replace(/^NJ-/, 'N-').replace(/^SJ-/, 'S-');
+    const [name, building] = card.label.split(', bud. ');
+    const title = room ? (card.key ? 'Sala ' + name : card.label) : 'Grupa ' + groupTitle;
+    const subtitle = room ? (building ? 'bud. ' + building : '') : card.label;
+    const period = state.criteria.source === 'calendar' ? state.criteria.date : meta.semester;
+    const scope = room && !period && !card.week ? (state.criteria.source === 'week' ? 'Ten tydzień' : 'Cały semestr') : '';
+    const kicker = [meta.faculty, period, scope, card.week ? 'tydzień ' + card.week : ''].filter(Boolean).join(' · ');
+    const days = card.days.map((day) => {
+      const body = room ? day.entries.map(roomSlotHtml).join('') : groupRowsHtml(day.rows, card.yearGroupCount);
+      return `<div class="g-daycol"><div class="g-dayhead">${escapeHtml(day.day)}</div>
+        <div class="g-daybody">${body}</div></div>`;
+    }).join('');
+    return `<details class="view-card group-card${room ? ' room-card' : ''}" data-card="${escapeHtml(key)}"${
       state.closedCards.has(key) ? '' : ' open'}>
       <summary><div class="g-kicker">${escapeHtml(kicker)}</div>
-        <h1>Grupa ${escapeHtml(title)} <span>${escapeHtml(group.label)}</span></h1>
+        <h1>${escapeHtml(title)} <span>${escapeHtml(subtitle)}</span></h1>
         <small>${total} ${zajeciaLabel(total)}</small></summary>
       <div class="group-plan"><div class="g-days">${days}</div></div>
     </details>`;
@@ -440,11 +415,9 @@ function renderResults() {
   state.lastEntries = entries;
   let content = '';
   if (state.view === 'groups') {
-    content = renderGroupCards(groupEntriesByGroup(entries));
+    content = renderPlanCards(groupEntriesByGroup(entries), 'group');
   } else if (state.view === 'rooms') {
-    content = renderCards(groupEntriesByRoom(entries),
-      (entry) => `<span class="ev-plan">${escapeHtml(
-        (entry.groupKeys || []).join(', ') || entry.groupKey || '—')}</span>`, 'room');
+    content = renderPlanCards(groupEntriesByRoom(entries), 'room');
   } else {
     content = renderTable(entries);
   }
