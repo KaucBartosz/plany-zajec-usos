@@ -5,9 +5,37 @@ const path = require('path');
 const { buildHtml } = require('./export-template');
 const { loadPrintCss } = require('./print-css');
 
-const MAX_WIDTH = 1047;   // A4 landscape z 10 mm marginesem, px CSS
-const MAX_HEIGHT = 718;
-const MIN_SCALE = 0.5;
+const PAGE_WIDTH = 1047;   // A4 landscape z 10 mm marginesem, px CSS
+const PAGE_HEIGHT = 718;
+const SCALE = 3;
+
+function safeFileName(value) {
+  return String(value || 'plan')
+    .replace(/[\\/:*?"<>|]+/g, '-')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60) || 'plan';
+}
+
+function makeGroups(heights, pack) {
+  if (!pack) return heights.map((_height, index) => [index]);
+  const groups = [];
+  let current = [];
+  let used = 0;
+  heights.forEach((height, index) => {
+    const next = Math.ceil(height);
+    if (current.length && used + next > PAGE_HEIGHT) {
+      groups.push(current);
+      current = [];
+      used = 0;
+    }
+    current.push(index);
+    used += next;
+  });
+  if (current.length) groups.push(current);
+  return groups;
+}
 
 function loadChromium(root) {
   const candidates = [
@@ -27,121 +55,90 @@ function loadChromium(root) {
   throw new Error('Brak Playwright — uruchom npm install w folderze głównym projektu.');
 }
 
-function makeGroups(sections, pack, onePdf) {
-  if (!onePdf) return sections.map((_section, index) => [index]);
-  if (!pack) return sections.map((_section, index) => [index]);
-
-  const groups = [];
-  let current = [];
-  let used = 0;
-  sections.forEach((section, index) => {
-    const height = Math.ceil(section.height * section.scale);
-    if (current.length && used + height > MAX_HEIGHT) {
-      groups.push(current);
-      current = [];
-      used = 0;
-    }
-    current.push(index);
-    used += height;
-  });
-  if (current.length) groups.push(current);
-  return groups;
-}
-
-async function applyScales(page, scales) {
-  await page.evaluate((values) => {
-    document.querySelectorAll('.section').forEach((section, index) => {
-      const plan = section.querySelector('.screen-plan');
-      const scale = values[index] || 1;
-      plan.style.transformOrigin = 'top left';
-      plan.style.transform = `scale(${scale})`;
-      section.style.width = `${Math.ceil(plan.scrollWidth * scale)}px`;
-      section.style.height = `${Math.ceil(plan.scrollHeight * scale)}px`;
-      section.style.overflow = 'hidden';
+async function fitPages(page) {
+  await page.evaluate((pageHeight) => {
+    document.querySelectorAll('.pdf-page').forEach((sheet) => {
+      const plan = sheet.querySelector('.screen-plan');
+      if (!plan) return;
+      const height = plan.scrollHeight;
+      const scale = Math.min(1, pageHeight / height);
+      if (scale < 1) {
+        plan.style.transformOrigin = 'top left';
+        plan.style.transform = `scale(${scale})`;
+      }
     });
-  }, scales);
+  }, PAGE_HEIGHT);
 }
 
-async function exportPlan(root, payload) {
+async function exportPlan(root, payload, target) {
   const sections = payload && payload.sections;
   if (!sections || !sections.length) throw new Error('Brak zaznaczonych planów do eksportu.');
 
   const formats = payload.formats || ['pdf', 'png'];
-  const onePdf = payload.onePdf !== false;
   const pack = Boolean(payload.pack);
   const chromium = loadChromium(root);
   const css = loadPrintCss(root);
-  const html = buildHtml(payload, css);
-  const dir = path.join(root, 'out', 'eksport');
-  fs.mkdirSync(dir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const base = `plan-${payload.view || 'widok'}-${stamp}`;
-  const pdfOptions = {
-    format: 'A4',
-    landscape: true,
-    printBackground: true,
-    preferCSSPageSize: true,
-  };
+  const pdfPath = target.type === 'file' ? target.path : path.join(target.path, `${base}.pdf`);
+  const pngDir = target.type === 'file' ? path.dirname(target.path) : target.path;
+  if (formats.includes('pdf')) fs.mkdirSync(path.dirname(pdfPath), { recursive: true });
+  if (formats.includes('png')) fs.mkdirSync(pngDir, { recursive: true });
 
+  const pdfs = [];
+  const pngs = [];
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({
-      viewport: { width: 1400, height: 1000 },
-      deviceScaleFactor: 3,
-    });
-    await page.setContent(html, { waitUntil: 'load' });
+    const measurePage = await browser.newPage({ viewport: { width: PAGE_WIDTH, height: 1000 } });
+    await measurePage.setContent(buildHtml(payload, css), { waitUntil: 'load' });
+    const heights = await measurePage.evaluate(() =>
+      [...document.querySelectorAll('.section')].map((section) => {
+        const plan = section.querySelector('.screen-plan');
+        return plan ? plan.scrollHeight : 0;
+      }));
+    await measurePage.close();
+    const groups = makeGroups(heights, pack);
 
-    const pngs = [];
     if (formats.includes('png')) {
-      const nodes = page.locator('.section');
+      const page = await browser.newPage({
+        viewport: { width: PAGE_WIDTH, height: PAGE_HEIGHT },
+        deviceScaleFactor: SCALE,
+      });
       for (let i = 0; i < sections.length; i++) {
-        const file = path.join(dir, `${base}-${String(i + 1).padStart(2, '0')}.png`);
-        await nodes.nth(i).screenshot({ path: file });
+        const html = buildHtml({ ...payload, sections: [sections[i]] }, css);
+        await page.setContent(html, { waitUntil: 'load' });
+        await fitPages(page);
+        const file = path.join(pngDir,
+          `${base}-${String(i + 1).padStart(2, '0')}-${safeFileName(sections[i].title)}.png`);
+        await page.locator('.pdf-page').screenshot({ path: file });
         pngs.push(file);
       }
+      await page.close();
     }
 
-    const pdfs = [];
     if (formats.includes('pdf')) {
-      const measured = await page.evaluate(() =>
-        [...document.querySelectorAll('.section')].map((section) => {
-          const plan = section.querySelector('.screen-plan');
-          return { width: plan.scrollWidth, height: plan.scrollHeight };
-        }));
-      const sized = measured.map((size) => ({
-        ...size,
-        scale: Math.max(MIN_SCALE, Math.min(1, MAX_WIDTH / size.width, MAX_HEIGHT / size.height)),
-      }));
-      const groups = makeGroups(sized, pack, onePdf);
-
-      if (onePdf) {
-        const groupedHtml = buildHtml({ ...payload, groups: groups.map((group) => group.map((index) => sections[index])) }, css);
-        const pdfPage = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
-        await pdfPage.setContent(groupedHtml, { waitUntil: 'load' });
-        await applyScales(pdfPage, sized.map((item) => item.scale));
-        const file = path.join(dir, `${base}.pdf`);
-        await pdfPage.pdf({ ...pdfOptions, path: file });
-        pdfs.push(file);
-        await pdfPage.close();
-      } else {
-        for (const group of groups) {
-          const index = group[0];
-          const singleHtml = buildHtml({ ...payload, sections: [sections[index]] }, css);
-          const pdfPage = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
-          await pdfPage.setContent(singleHtml, { waitUntil: 'load' });
-          await applyScales(pdfPage, [sized[index].scale]);
-          const file = path.join(dir, `${base}-${String(index + 1).padStart(2, '0')}.pdf`);
-          await pdfPage.pdf({ ...pdfOptions, path: file });
-          pdfs.push(file);
-          await pdfPage.close();
-        }
-      }
+      const groupedHtml = buildHtml({
+        ...payload,
+        groups: groups.map((group) => group.map((index) => sections[index])),
+      }, css);
+      const pdfPage = await browser.newPage({ viewport: { width: PAGE_WIDTH, height: PAGE_HEIGHT } });
+      await pdfPage.setContent(groupedHtml, { waitUntil: 'load' });
+      await fitPages(pdfPage);
+      await pdfPage.pdf({
+        format: 'A4',
+        landscape: true,
+        printBackground: true,
+        preferCSSPageSize: true,
+        path: pdfPath,
+      });
+      pdfs.push(pdfPath);
+      await pdfPage.close();
     }
 
-    return { dir, pdfs, pngs };
+    return { dir: path.dirname(pdfPath), pdfs, pngs };
   } finally {
     await browser.close();
   }
 }
 
-module.exports = { exportPlan };
+module.exports = { exportPlan, makeGroups, safeFileName };
