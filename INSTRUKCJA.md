@@ -9,6 +9,56 @@ do internetu.
 
 ---
 
+## Wyszukiwanie wolnej sali na Staffa 1
+
+Otwórz zakładkę **Wyszukiwanie wolnej sali**. Podaj datę i początek. Pusty koniec
+oznacza godzinę zajętości. Możesz wybrać 90 lub 120 minut albo wpisać własny
+koniec. Wartość 00:00 jako koniec oznacza północ kończącą dzień. Program sprawdza
+cały przedział. Zajęcia kończące się dokładnie o godzinie rozpoczęcia nie kolidują.
+**Lista** jest domyślna. Przełącznik **Oś czasu** pokazuje cały dzień i zapamiętuje wybór.
+
+- Wyszukiwanie obejmuje 12 sal w 009. Sala 205 jest komputerowa, sala 303
+  pozostaje poza wyszukiwarką. Gdy w 103 nie ma zajęć, sprawdź terminy obron.
+- Kliknij **Zablokuj** przy sali albo **+ Zablokuj salę**. Sprawdź datę i godziny,
+  wpisz opcjonalny powód i zapisz. Blokada działa tylko w lokalnej wyszukiwarce.
+  Nie rezerwuje sali w USOS ani na innych komputerach. Do usunięcia służy
+  **Usuń blokadę** na dole wyników dla danego dnia.
+- Źródłem jest kalendarz spotkań psychologii albo nowszy plan tygodniowy.
+  Znacznik czasu pod wynikami pomaga ocenić aktualność. Zakres w dni robocze
+  wynika z terminów SJ, w weekendy z NJ. Poza zakresem lub po zmianie katalogu
+  grup bez aktualizacji kalendarza aplikacja nie potwierdza wolnych sal.
+  Widoczne pozostają znane zajęcia i blokady. Terminy bez sali nie blokują
+  konkretnego pomieszczenia. Godziny dotyczą lokalnego czasu na komputerze.
+
+## Baza i kopie
+
+Baza **data/planer.sqlite** jest lokalna. Pierwsze uruchomienie importuje zapisane
+plany JSON. Kolejne uruchomienia korzystają z SQLite. Przy przenoszeniu programu
+zamknij go i skopiuj również katalog **data/**, w którym są blokady oraz kopie.
+Pliki JSON są formatem wymiany z parserem i generatorami wydruków.
+Przy pracy z wiersza poleceń wykonaj `python scripts/service.py prepare` przed
+pobieraniem, `python scripts/service.py data` po udanym parsowaniu planów,
+`python scripts/service.py calendar` po budowie kalendarza oraz
+`python scripts/service.py export` przed generowaniem wydruków. W aplikacji
+kolejność jest automatyczna. Pobieranie pełnego kalendarza nadal ma osobny przycisk.
+
+Rok akademicki zmienia się 1 października. Przed pobraniem nowego roku zmień
+cykle w konfiguracji grup. W bazie pozostaje tylko bieżący rok, katalog sal
+i budynków oraz niewygasłe rezerwacje. Zmiany terminów zapisujemy do końca
+nowego spotkania, przy usunięciu do końca pierwotnego. Zdarzenia nie mają
+stałych ID, więc przy wielu przesunięciach w jednej grupie w historii mogą
+wystąpić osobne usunięcia i dodania. Logi pobierania i błędów wygasają po
+30 dniach. Czyszczenie następuje przy starcie i operacjach na danych.
+Przed aktualizacją powstaje pierwsza kopia danego dnia w **data/backups/**.
+Pozostaje maksymalnie siedem dziennych kopii. Kopia może zawierać dane już
+usunięte z aktywnej bazy do czasu jej zastąpienia. Własne eksporty pozostają.
+
+Po przekroczeniu 1 GB w **Pobieranie danych** pojawi się **Zresetuj bazę**.
+Reset wymaga potwierdzenia, zapisuje świeżą kopię i pobiera pełny zestaw z USOS.
+Podmiana następuje po kontroli kompletności i integralności. Aktywne blokady,
+katalog sal i ustawienia pozostają. Historia i logi zaczynają się od nowa.
+Po resecie można użyć **Ponów wydruki**.
+
 ## 0. Co powstaje
 
 | Krok | Wynik | Gdzie |
@@ -138,6 +188,7 @@ PlanyZajec-USOS\
   INSTRUKCJA.md        ← ten plik
   URUCHOM.cmd          ← start w wersji przenośnej (bez instalacji)
   runtime\             ← przenośny Python, Node, Chromium, _env.cmd
+  data/planer.sqlite   ← baza planów i lokalnych blokad
   launcher.cmd         ← wywoływany przez URUCHOM.cmd (aktualizacja + start)
   API.json             ← podpisany manifest aktualizacji kodu
   requirements.txt     ← Pillow

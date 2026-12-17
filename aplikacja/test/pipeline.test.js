@@ -11,14 +11,14 @@ const { MANAGED, LOCAL } = require(path.join(root, 'scripts/make_manifest.js'));
 const steps = pipeline.phases.flatMap((phase) => phase.steps);
 
 test('dane i wydruki oraz niezależny kalendarz', () => {
-  assert.deepEqual(pipeline.phases.map((phase) => phase.id), ['data', 'build', 'calendar']);
+  assert.deepEqual(pipeline.phases.map((phase) => phase.id), ['data', 'build', 'calendar', 'reset']);
   assert.deepEqual(pipeline.phases.map((phase) => phase.label),
-    ['Pobieranie danych', 'Wydruki', 'Kalendarz spotkań']);
+    ['Pobieranie danych', 'Wydruki', 'Kalendarz spotkań', 'Odtworzenie bazy']);
 });
 
 test('faza danych pobiera i parsuje, faza wydruków buduje PDF', () => {
-  assert.equal(pipeline.phases[0].steps.length, 4);
-  assert.equal(pipeline.phases[1].steps.length, 9);
+  assert.equal(pipeline.phases[0].steps.length, 6);
+  assert.equal(pipeline.phases[1].steps.length, 10);
   const weekend = pipeline.phases[1].steps.find((step) => step.script === 'print-additional.js');
   assert.deepEqual(weekend.args, ['groups']);
 });

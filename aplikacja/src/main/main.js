@@ -20,7 +20,7 @@ function bundled(exe) {
 }
 
 function childEnv() {
-  const env = { ...process.env, PYTHONUNBUFFERED: '1' };
+  const env = { ...process.env, PYTHONUNBUFFERED: '1', PYTHONIOENCODING: 'utf-8' };
   const browsers = path.join(RUNTIME, 'playwright-browsers');
   if (fs.existsSync(browsers)) env.PLAYWRIGHT_BROWSERS_PATH = browsers;
   const node = bundled('node');
@@ -102,6 +102,9 @@ function phaseFinished(sender, code) {
     finish(sender, code, { phase: phase.id });
     return;
   }
+  if (phase.id === 'reset') {
+    writeStatus({ dataFetchedAt: new Date().toISOString(), changes: [] });
+  }
   if (phase.id === 'data') {
     const changes = fetchChanges();
     writeStatus(phaseStatusPatch('data', changes, new Date().toISOString()));
@@ -144,6 +147,7 @@ function runStep(sender, phase, index) {
   fetchProcess = child;
 
   let buffer = '';
+  let failure = '';
   child.stdout.setEncoding('utf8');
   child.stderr.setEncoding('utf8');
   child.stdout.on('data', (chunk) => {
@@ -153,6 +157,7 @@ function runStep(sender, phase, index) {
     for (const line of lines) if (line.trim()) sendLine(sender, line, step.label);
   });
   child.stderr.on('data', (chunk) => {
+    failure = (failure + chunk).slice(-1800);
     sender.send('fetch:progress', { type: 'log', label: step.label, level: 'error', text: String(chunk) });
   });
   child.on('error', (error) => {
@@ -166,6 +171,8 @@ function runStep(sender, phase, index) {
       return;
     }
     if (code !== 0) {
+      database('error', { kind: step.script, error: failure || step.label + ' (' + code + ')' })
+        .catch((e) => console.error(e.message));
       sender.send('fetch:done', { code, step: step.label, phase: phase.id });
       return;
     }
@@ -208,7 +215,46 @@ function createWindow() {
   window.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
 }
 
-ipcMain.handle('data:load', () => loadAll(DATA_ROOT));
+function database(action, params = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(bundled('python'), [path.join(DATA_ROOT, 'scripts', 'service.py'), action],
+      { cwd: DATA_ROOT, env: childEnv(), windowsHide: true });
+    let data = '';
+    let errors = '';
+    child.stdout.setEncoding('utf8').on('data', (chunk) => { data += chunk; });
+    child.stderr.setEncoding('utf8').on('data', (chunk) => { errors += chunk; });
+    child.on('error', reject);
+    child.on('close', (code) => {
+      if (code !== 0) return reject(new Error(errors.trim() || 'Nie udało się otworzyć bazy.'));
+      try { resolve(data ? JSON.parse(data) : true); } catch (error) { reject(error); }
+    });
+    child.stdin.on('error', reject);
+    child.stdin.end(JSON.stringify(params));
+  });
+}
+
+let writing = false;
+ipcMain.handle('data:load', async () => loadAll(DATA_ROOT, await database('load')));
+ipcMain.handle('db:status', () => database('status'));
+ipcMain.handle('rooms:search', (_, params) => database('search', params));
+for (const action of ['reserve', 'cancel']) {
+  ipcMain.handle('rooms:' + action, async (_, params) => {
+    if (writing || fetchProcess) throw new Error('Zaczekaj na zakończenie aktualizacji.');
+    writing = true;
+    try { return await database(action, params); } finally { writing = false; }
+  });
+}
+ipcMain.handle('db:reset', async (event) => {
+  if (fetchProcess || writing) return { started: false, error: 'Aktualizacja trwa.' };
+  const { response } = await dialog.showMessageBox(BrowserWindow.fromWebContents(event.sender), {
+    type: 'warning', buttons: ['Anuluj', 'Zresetuj bazę'], defaultId: 0, cancelId: 0,
+    message: 'Pobrać plany i odtworzyć bazę od początku?',
+    detail: 'Najpierw powstanie kopia. Po weryfikacji nowa baza zastąpi starą. Aktywne blokady i katalog sal zostaną zachowane. Historia zmian i logi zostaną usunięte.',
+  });
+  if (response !== 1 || fetchProcess || writing) return { started: false, error: 'Reset anulowany.' };
+  runPhases(event.sender, ['reset']);
+  return { started: true };
+});
 ipcMain.handle('export:run', async (_event, payload) => {
   try {
     return { ok: true, ...(await exportPlan(DATA_ROOT, payload)) };
@@ -266,17 +312,17 @@ ipcMain.handle('print:list', () =>
   listPrintFiles(DATA_ROOT, { building: printConfig().building }));
 ipcMain.handle('print:get', (_event, rel) => readPrintDataUrl(DATA_ROOT, rel));
 ipcMain.handle('fetch:start', (event) => {
-  if (fetchProcess) return { started: false, error: 'Pobieranie już trwa.' };
+  if (fetchProcess || writing) return { started: false, error: 'Pobieranie już trwa.' };
   runPhases(event.sender, ['data', 'build']);
   return { started: true };
 });
 ipcMain.handle('fetch:calendar', (event) => {
-  if (fetchProcess) return { started: false, error: 'Pobieranie już trwa.' };
+  if (fetchProcess || writing) return { started: false, error: 'Pobieranie już trwa.' };
   runPhases(event.sender, ['calendar']);
   return { started: true };
 });
 ipcMain.handle('fetch:startBuild', (event) => {
-  if (fetchProcess) return { started: false, error: 'Pobieranie już trwa.' };
+  if (fetchProcess || writing) return { started: false, error: 'Pobieranie już trwa.' };
   runPhases(event.sender, ['build']);
   return { started: true };
 });
@@ -284,7 +330,6 @@ ipcMain.handle('fetch:cancel', () => {
   if (!fetchProcess) return { stopped: false };
   fetchCancelled = true;
   fetchProcess.kill();
-  fetchProcess = null;
   return { stopped: true };
 });
 

@@ -569,6 +569,7 @@ async function load() {
   }
   try {
     state.data = await window.planerApi.loadData();
+    window.Staffa?.refresh();
     const dates = state.data.meta.calendarDates || [];
     if (!dates.length && state.criteria.source === 'calendar') state.criteria.source = 'semester';
     if (!dates.includes(state.criteria.date)) {
@@ -600,6 +601,8 @@ load();
 let fetchRunning = false;
 
 function switchTab(name) {
+  if (name === 'rooms') window.Staffa?.open();
+  if (name === 'fetch') window.Staffa?.status();
   document.querySelectorAll('.tabs button').forEach((button) => {
     button.classList.toggle('active', button.dataset.tab === name);
   });
@@ -629,7 +632,7 @@ function setProgress(current, total, label) {
 async function startFetchMode(start) {
   if (fetchRunning) return;
   fetchRunning = true;
-  $('#start-calendar').disabled = $('#start-fetch').disabled = true;
+  $('#reset-db').disabled = $('#start-calendar').disabled = $('#start-fetch').disabled = true;
   $('#ponow-wydruki').disabled = true;
   $('#stop-fetch').disabled = false;
   $('#fetch-log').textContent = '';
@@ -643,14 +646,14 @@ async function startFetchMode(start) {
     if (!result.started) {
       appendLog(result.error || 'Nie udało się rozpocząć pobierania.', 'error');
       fetchRunning = false;
-      $('#start-calendar').disabled = $('#start-fetch').disabled = false;
+      $('#reset-db').disabled = $('#start-calendar').disabled = $('#start-fetch').disabled = false;
       $('#stop-fetch').disabled = true;
       $('#ponow-wydruki').disabled = false;
     }
   } catch (error) {
     appendLog(error.message, 'error');
     fetchRunning = false;
-    $('#start-calendar').disabled = $('#start-fetch').disabled = false;
+    $('#reset-db').disabled = $('#start-calendar').disabled = $('#start-fetch').disabled = false;
     $('#stop-fetch').disabled = true;
     $('#ponow-wydruki').disabled = false;
   }
@@ -684,7 +687,7 @@ if (window.planerApi) {
 
   window.planerApi.onFetchDone(async (result) => {
     fetchRunning = false;
-    $('#start-calendar').disabled = $('#start-fetch').disabled = false;
+    $('#reset-db').disabled = $('#start-calendar').disabled = $('#start-fetch').disabled = false;
     $('#stop-fetch').disabled = true;
     const bar = $('#progress-bar');
     bar.classList.remove('indeterminate');
@@ -698,19 +701,22 @@ if (window.planerApi) {
       await load();
     } else if (result.code === 0) {
       bar.style.width = '100%';
-      $('#progress-label').textContent = result.phase === 'calendar'
+      $('#progress-label').textContent = result.phase === 'reset' ? 'Baza odtworzona. Kliknij „Ponów wydruki”, aby odświeżyć pliki.' : result.phase === 'calendar'
         ? 'Kalendarz spotkań i raport kolizji odświeżone.' : result.noChanges
         ? 'Brak nowych danych.' : 'Zakończono. Dane i wydruki odświeżone.';
       $('#ponow-wydruki').disabled = false;
       await load();
     } else {
       $('#ponow-wydruki').disabled = false;
+      window.Staffa?.refresh();
       $('#progress-label').textContent = `Zakończono z błędem (kod ${result.code}${result.step ? ', ' + result.step : ''}${result.phase ? ', faza: ' + result.phase : ''}).`;
       appendLog(`Pobieranie przerwane: ${result.step || 'nieznany krok'}`, 'error');
     }
   });
 }
 
+$('#reset-db').addEventListener('click', () =>
+  startFetchMode(() => window.planerApi.resetDatabase()));
 $('#start-calendar').addEventListener('click', () =>
   startFetchMode(() => window.planerApi.startCalendar()));
 $('#start-fetch').addEventListener('click', startFetch);

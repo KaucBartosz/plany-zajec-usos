@@ -21,3 +21,6 @@ __pycache__/
 # Logi i tymczasowe podglądy
 *.log
 aplikacja/src/renderer/_podglad.html
+
+# Lokalna baza z rezerwacjami i kopie bezpieczeństwa
+/data/

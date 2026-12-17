@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="rooms.css">
   <title>Planer zajęć USOS</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -14,7 +15,8 @@
     </div>
     <nav class="tabs">
       <button type="button" data-tab="plan" class="active">Plan</button>
-      <button type="button" data-tab="fetch">Pobieranie danych</button>
+      <button type="button" data-tab="rooms">Wyszukiwanie wolnej sali</button>
+      <button type="button" data-tab="fetch">Pobieranie danych <span id="db-indicator" hidden>⚠ Baza > 1 GB</span></button>
     </nav>
     <div class="topbar-actions">
       <button type="button" id="druk-weekend" class="top-action">Wydrukuj plan weekendowy</button>
@@ -45,6 +47,50 @@
     </div>
   </div>
 
+  <div id="page-rooms" class="page">
+    <section class="staffa">
+      <div class="room-heading">
+        <h2>Wyszukiwanie wolnej sali</h2>
+        <span>Staffa 1 · budynek <b>009</b></span>
+      </div>
+      <form id="room-form">
+        <label>Data zajęć<input required type="date" id="room-date"></label>
+        <label>Od<input required type="time" id="room-start"></label>
+        <label>Do (opcjonalnie)<input type="time" id="room-end"></label>
+        <label>Czas trwania<select id="room-length">
+          <option value="60">1 godz. (domyślnie)</option><option value="90">1 godz. 30 min</option>
+          <option value="120">2 godz.</option><option value="custom">Własny koniec</option>
+        </select></label>
+        <button type="button" id="room-add" disabled>+ Zablokuj salę</button>
+      </form>
+      <div class="room-toolbar">
+        <h3 id="room-title" aria-live="polite"></h3>
+        <select id="room-sort" aria-label="Sortowanie sal">
+          <option value="number">Według numeru</option><option value="longest">Najdłużej wolne</option>
+        </select>
+        <div class="room-toggle" role="group" aria-label="Widok dostępności">
+          <button type="button" data-mode="list">Lista</button><button type="button" data-mode="axis">Oś czasu</button>
+        </div>
+      </div>
+      <div id="room-results"></div>
+      <p class="room-note" id="room-note"></p>
+      <dialog id="room-dialog" aria-labelledby="room-dialog-title">
+        <form id="room-book">
+          <h2 id="room-dialog-title">Zablokuj salę na Staffa 1</h2>
+          <p>Blokada jest widoczna tylko w tej kopii programu. Nie zmienia planu w USOS.</p>
+          <label>Sala<select id="book-room" required></select></label>
+          <label>Data<input id="book-date" type="date" required></label>
+          <div class="book-times"><label>Od<input id="book-start" type="time" required></label>
+            <label>Do<input id="book-end" type="time"></label></div>
+          <label>Powód (opcjonalnie)<input id="book-reason" maxlength="120" placeholder="np. Obrony prac magisterskich"></label>
+          <p id="book-message" role="alert"></p>
+          <div class="room-heading"><button type="button" id="book-close">Anuluj</button>
+            <button type="submit" id="book-save">Zapisz blokadę</button></div>
+        </form>
+      </dialog>
+    </section>
+  </div>
+
   <div id="page-fetch" class="page">
     <section class="fetch-panel">
       <h2>Pobieranie danych z USOS</h2>
@@ -56,6 +102,11 @@
       <button type="button" id="stop-fetch" class="stop-fetch" disabled>Przerwij pobieranie</button>
       <div id="progress-track" class="progress-track" role="progressbar" aria-label="Postęp pobierania" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-bar" class="progress-bar"></div></div>
       <p id="progress-label" class="progress-label" role="status" aria-live="polite">Nie rozpoczęto.</p>
+      <section id="storage">
+        <h3>Baza danych</h3><div id="db-stats"></div>
+        <div id="db-warning" hidden><strong>Baza danych zajmuje dużo miejsca.</strong>
+          <button type="button" id="reset-db">Zresetuj bazę</button></div>
+      </section>
       <pre id="fetch-log" class="fetch-log"></pre>
     </section>
   </div>
@@ -93,6 +144,7 @@
   <script src="../shared/filters.js"></script>
   <script src="../shared/views.js"></script>
   <script src="prints.js"></script>
+  <script src="rooms.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

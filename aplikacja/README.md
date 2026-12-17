@@ -1,14 +1,14 @@
 # Planer zajęć USOS — folder projektowy
 
-Tu jest zaprojektowana i rozpoczęta aplikacja desktopowa (Electron) do przeglądania
-planu zajęć z filtrami: prowadzący, rok, grupa, bieżący tydzień, weekend i widoczność pól.
+Aplikacja Electron do przeglądania planów i wyszukiwania sal na Staffa 1.
+[Instrukcja bazy, wyszukiwarki i blokad](../INSTRUKCJA.md).
 
 ## Co czytać
 
 1. [`PLAN.md`](PLAN.md) — projekt: dane, filtry, architektura, UI, etapy, decyzje do domknięcia.
 2. [`src/shared/filters.js`](src/shared/filters.js) — silnik filtrów (działa, ma testy).
-3. [`src/shared/data.js`](src/shared/data.js) — wczytanie `plan.json` i `html/week/plan.json`.
-4. [`src/renderer/`](src/renderer/) — minimalny UI (tabela z filtrami).
+3. [`src/shared/data.js`](src/shared/data.js) — przygotowanie danych z SQLite dla widoków.
+4. [`src/renderer/`](src/renderer/) — widoki planu, sal i pobierania.
 5. [`src/main/`](src/main/) — powłoka Electron (main + preload).
 
 ## Uruchomienie
@@ -39,8 +39,7 @@ runtime\node\node.exe aplikacja\src\main\update.js --rollback
 
 ### Gdy Python i Node są zainstalowane w systemie
 
-Aplikacja korzysta z danych w folderze nadrzędnym (`plan.json`,
-`html/week/plan.json`). Jeśli jeszcze ich nie ma, uruchom aplikację i użyj
+Aplikacja korzysta z bazy `data/planer.sqlite` w folderze nadrzędnym. Jeśli jeszcze ich nie ma, uruchom aplikację i użyj
 zakładki „Pobieranie danych". W konsoli tylko start:
 
 ```powershell
@@ -95,13 +94,10 @@ kartką dla każdej grupy i specjalności (tydzień) albo z planami sal Pon–Pt
 
 ## Pobieranie danych
 
-Zakładka „Pobieranie danych" ma dwie fazy zdefiniowane w
-`scripts\pipeline.json`. Faza „Pobieranie danych" używa `fetch.py
---only-changed`, `fetch_week_pon_pt.py --only-changed` i `parse.py` — zapisuje
-tylko pliki HTML, których hash się zmienił. Faza „Wydruki" startuje automatycznie
-po udanej fazie danych i buduje plansze sal, PNG, kartki A4, PDF, wydruk grup i
-kontrolę jakości. Gdy nie ma nowych danych, obie fazy są pomijane. Przycisk
-„Ponów wydruki" uruchamia samą fazę wydruków, np. po jej wcześniejszym błędzie.
+W `scripts/pipeline.json` są fazy danych, wydruków, kalendarza i resetu.
+Pobranie planów aktualizuje bazę i przy zmianach uruchamia wydruki.
+Przycisk „Ponów wydruki” buduje je z bazy bez pobierania.
+Pełny kalendarz spotkań aktualizuje się osobno.
 
 Log i pasek postępu pokazują numer fazy i bieżący krok. Znaczniki czasu
 znajdują się w `out\stan.json`; pasek statusu informuje, gdy wydruki są starsze

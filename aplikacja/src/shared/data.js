@@ -70,7 +70,7 @@ function flatten(plan, source) {
   return { entries, groups };
 }
 
-function loadAll(rootDir) {
+function loadAll(rootDir, snapshot) {
   const root = rootDir || path.resolve(__dirname, '..', '..', '..');
   const configFile = path.join(root, 'scripts', 'config.py');
   const configText = fs.existsSync(configFile) ? fs.readFileSync(configFile, 'utf8') : '';
@@ -78,10 +78,10 @@ function loadAll(rootDir) {
     configText.match(new RegExp(`^${name}\\s*=\\s*['"]([^'"]+)['"]`, 'm'))?.[1] || '';
 
   const buildingConfig = readBuildingConfig(root);
-  const semesterPlan = readJson(path.join(root, 'plan.json'));
-  const weekPlan = readJson(path.join(root, 'html', 'week', 'plan.json'));
-  const weekPonPtPlan = readJson(path.join(root, 'html', 'week', 'plan-pon-pt.json'));
-  const calendar = readJson(path.join(root, 'html', 'calendar.json'));
+  const semesterPlan = snapshot ? snapshot.semester : readJson(path.join(root, 'plan.json'));
+  const weekPlan = snapshot ? snapshot.week : readJson(path.join(root, 'html', 'week', 'plan.json'));
+  const weekPonPtPlan = snapshot ? snapshot.ponpt : readJson(path.join(root, 'html', 'week', 'plan-pon-pt.json'));
+  const calendar = snapshot ? snapshot.calendar : readJson(path.join(root, 'html', 'calendar.json'));
   const selected = {};
   for (const [meetingIndex, row] of (calendar?.meetings || []).entries()) {
     const details = [row.info];

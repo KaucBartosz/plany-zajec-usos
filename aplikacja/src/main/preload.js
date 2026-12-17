@@ -3,6 +3,11 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('planerApi', {
+  roomSearch: (params) => ipcRenderer.invoke('rooms:search', params),
+  roomReserve: (params) => ipcRenderer.invoke('rooms:reserve', params),
+  roomCancel: (id) => ipcRenderer.invoke('rooms:cancel', { id }),
+  databaseStatus: () => ipcRenderer.invoke('db:status'),
+  resetDatabase: () => ipcRenderer.invoke('db:reset'),
   loadData: () => ipcRenderer.invoke('data:load'),
   exportPlan: (payload) => ipcRenderer.invoke('export:run', payload),
   openExportDir: () => ipcRenderer.invoke('export:openDir'),
